@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoodFlow — Emotion-Aware Music</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #09090b; --bg2: #0f0f14; --card: #16161e; --card2: #1c1c28;
+  --border: #27273a; --accent: #f59e0b; --accent2: #fbbf24; --accent-dim: rgba(245,158,11,0.15);
+  --emerald: #10b981; --rose: #f43f5e; --cyan: #06b6d4; --violet: #8b5cf6;
+  --text: #fafafa; --text2: #a1a1aa; --text3: #71717a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+h1,h2,h3,h4,h5,h6 { font-family:'Outfit',sans-serif; }
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--bg2); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--text3); }
+
+.ambient-orb {
+  position:fixed; border-radius:50%; filter:blur(120px); opacity:0.08; pointer-events:none; z-index:0;
+  animation: orbFloat 20s ease-in-out infinite;
+}
+@keyframes orbFloat {
+  0%,100% { transform:translate(0,0) scale(1); }
+  33% { transform:translate(30px,-40px) scale(1.1); }
+  66% { transform:translate(-20px,30px) scale(0.9); }
+}
+
+.glass { background:rgba(22,22,30,0.7); backdrop-filter:blur(20px); border:1px solid var(--border); border-radius:16px; }
+.glass-sm { background:rgba(22,22,30,0.5); backdrop-filter:blur(12px); border:1px solid var(--border); border-radius:12px; }
+.glow-accent { box-shadow:0 0 30px rgba(245,158,11,0.15), 0 0 60px rgba(245,158,11,0.05); }
+
+.hover-border { position:relative; overflow:hidden; transition:all 0.3s; }
+.hover-border::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; padding:1px;
+  background:linear-gradient(135deg,var(--accent),var(--emerald),var(--cyan));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude; opacity:0; transition:opacity 0.3s;
+}
+.hover-border:hover::before { opacity:1; }
+.hover-border:hover { transform:translateY(-2px); }
+
+.btn-primary {
+  background:linear-gradient(135deg,var(--accent),#d97706); color:#000; font-weight:600;
+  padding:10px 24px; border-radius:10px; border:none; cursor:pointer; transition:all 0.3s;
+  font-family:'DM Sans',sans-serif; font-size:14px;
+}
+.btn-primary:hover { transform:translateY(-1px); box-shadow:0 4px 20px rgba(245,158,11,0.3); }
+.btn-secondary {
+  background:var(--card2); color:var(--text); font-weight:500;
+  padding:10px 24px; border-radius:10px; border:1px solid var(--border); cursor:pointer; transition:all 0.3s;
+  font-family:'DM Sans',sans-serif; font-size:14px;
+}
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+
+.input-field {
+  background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:12px 16px;
+  color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; width:100%; transition:all 0.3s;
+}
+.input-field:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-dim); }
+.input-field::placeholder { color:var(--text3); }
+
+.tag { display:inline-flex; align-items:center; gap:4px; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:500; }
+
+.sidebar-item {
+  display:flex; align-items:center; gap:12px; padding:10px 16px; border-radius:10px;
+  cursor:pointer; transition:all 0.2s; color:var(--text2); font-size:14px; font-weight:500;
+}
+.sidebar-item:hover { background:rgba(245,158,11,0.08); color:var(--text); }
+.sidebar-item.active { background:var(--accent-dim); color:var(--accent); }
+.sidebar-item i { width:20px; text-align:center; }
+
+.song-row {
+  display:grid; grid-template-columns:40px 1fr 120px 100px 80px 60px; align-items:center; gap:12px;
+  padding:10px 16px; border-radius:10px; transition:all 0.2s; cursor:pointer;
+}
+.song-row:hover { background:rgba(245,158,11,0.06); }
+.song-row .play-btn { opacity:0; transition:opacity 0.2s; }
+.song-row:hover .play-btn { opacity:1; }
+.song-row:hover .song-num { opacity:0; }
+
+.wave-bar {
+  width:3px; border-radius:2px; background:var(--accent); animation:waveAnim 1s ease-in-out infinite;
+}
+@keyframes waveAnim {
+  0%,100% { height:4px; }
+  50% { height:16px; }
+}
+
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+.animate-pulse-slow { animation:pulse 3s ease-in-out infinite; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+.fade-in { animation:fadeIn 0.4s ease-out; }
+
+.toast {
+  position:fixed; bottom:100px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--card2); border:1px solid var(--border); padding:12px 24px; border-radius:12px;
+  z-index:9999; opacity:0; transition:all 0.3s; font-size:14px; pointer-events:none;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px);
+  z-index:1000; display:flex; align-items:center; justify-content:center;
+}
+
+.emotion-happy { background:rgba(245,158,11,0.15); color:#f59e0b; }
+.emotion-sad { background:rgba(99,102,241,0.15); color:#818cf8; }
+.emotion-angry { background:rgba(244,63,94,0.15); color:#f43f5e; }
+.emotion-relaxed { background:rgba(16,185,129,0.15); color:#10b981; }
+.emotion-motivated { background:rgba(6,182,212,0.15); color:#06b6d4; }
+.emotion-stressed { background:rgba(239,68,68,0.15); color:#ef4444; }
+
+#player-bar {
+  position:fixed; bottom:0; left:0; right:0; height:72px; background:rgba(15,15,20,0.95);
+  backdrop-filter:blur(20px); border-top:1px solid var(--border); z-index:100; display:none;
+}
+
+.progress-track { height:4px; background:var(--border); border-radius:2px; cursor:pointer; position:relative; }
+.progress-fill { height:100%; background:var(--accent); border-radius:2px; transition:width 0.1s linear; }
+
+@media(max-width:768px) {
+  .song-row { grid-template-columns:40px 1fr 80px 40px; }
+  .song-row .genre-col, .song-row .lang-col { display:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="ambient-orb" style="width:500px;height:500px;background:var(--accent);top:-100px;left:-100px;"></div>
+<div class="ambient-orb" style="width:400px;height:400px;background:var(--emerald);bottom:-80px;right:-80px;animation-delay:-7s;"></div>
+<div class="ambient-orb" style="width:300px;height:300px;background:var(--cyan);top:50%;left:50%;animation-delay:-14s;"></div>
+
+<div id="toast" class="toast"></div>
+
+<!-- Auth Screen -->
+<div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 relative z-10">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+          <i class="fas fa-wave-square text-black text-xl"></i>
+        </div>
+        <h1 class="text-3xl font-bold" style="font-family:Outfit">MoodFlow</h1>
+      </div>
+      <p class="text-zinc-400 text-sm">AI-Powered Emotion-Aware Music Recommendations</p>
+    </div>
+    <div class="glass p-8">
+      <div class="flex gap-2 mb-6 bg-zinc-900 p-1 rounded-lg">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-md text-sm font-semibold transition-all bg-amber-500/10 text-amber-400">Login</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded-md text-sm font-semibold transition-all text-zinc-400">Register</button>
+      </div>
+      <div id="login-form">
+        <div class="space-y-4">
+          <div><label class="text-xs text-zinc-400 mb-1 block">Email</label><input id="login-email" type="email" class="input-field" placeholder="you@example.com"></div>
+          <div><label class="text-xs text-zinc-400 mb-1 block">Password</label><input id="login-pass" type="password" class="input-field" placeholder="Enter password"></div>
+          <button onclick="handleLogin()" class="btn-primary w-full">Sign In</button>
+        </div>
+        <p class="text-xs text-zinc-500 mt-4 text-center">Demo: demo@moodflow.ai / demo123</p>
+      </div>
+      <div id="register-form" class="hidden">
+        <div class="space-y-4">
+          <div><label class="text-xs text-zinc-400 mb-1 block">Full Name</label><input id="reg-name" type="text" class="input-field" placeholder="Your name"></div>
+          <div><label class="text-xs text-zinc-400 mb-1 block">Email</label><input id="reg-email" type="email" class="input-field" placeholder="you@example.com"></div>
+          <div><label class="text-xs text-zinc-400 mb-1 block">Password</label><input id="reg-pass" type="password" class="input-field" placeholder="Min 6 characters"></div>
+          <div><label class="text-xs text-zinc-400 mb-1 block">Favorite Genres</label><div class="flex flex-wrap gap-2" id="genre-prefs"></div></div>
+          <button onclick="handleRegister()" class="btn-primary w-full">Create Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app" class="hidden relative z-10">
+  <aside id="sidebar" class="fixed top-0 left-0 h-full w-64 bg-[#0d0d14] border-r border-zinc-800/50 z-50 flex flex-col transition-transform duration-300">
+    <div class="p-5 flex items-center gap-3 border-b border-zinc-800/50">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center"><i class="fas fa-wave-square text-black text-sm"></i></div>
+      <h2 class="text-lg font-bold" style="font-family:Outfit">MoodFlow</h2>
+    </div>
+    <nav class="flex-1 p-4 space-y-1 overflow-y-auto" id="sidebar-nav"></nav>
+    <div class="p-4 border-t border-zinc-800/50">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-500/20 to-orange-600/20 flex items-center justify-center text-amber-400 font-bold text-sm" id="sidebar-avatar">D</div>
+        <div class="flex-1 min-w-0"><p class="text-sm font-medium truncate" id="sidebar-name">User</p><p class="text-xs text-zinc-500 truncate" id="sidebar-email">user@mail.com</p></div>
+        <button onclick="handleLogout()" class="text-zinc-500 hover:text-rose-400 transition-colors" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="ml-64 min-h-screen pb-24">
+    <header class="sticky top-0 z-40 bg-[#09090b]/80 backdrop-blur-xl border-b border-zinc-800/30 px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <button onclick="toggleSidebar()" class="lg:hidden text-zinc-400 hover:text-white"><i class="fas fa-bars text-lg"></i></button>
+        <h2 class="text-lg font-semibold" style="font-family:Outfit" id="page-title">Dashboard</h2>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="startVoiceAssistant()" class="w-9 h-9 rounded-full bg-zinc-800/50 flex items-center justify-center text-zinc-400 hover:text-amber-400 hover:bg-amber-500/10 transition-all" title="Voice Assistant"><i class="fas fa-microphone"></i></button>
+        <div class="relative">
+          <input id="global-search" type="text" class="input-field py-2 pl-9 pr-4 w-56 text-sm" placeholder="Search songs, artists..." oninput="handleGlobalSearch(this.value)">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+        </div>
+      </div>
+    </header>
+    <div id="content-area" class="p-6"></div>
+  </main>
+
+  <div id="player-bar">
+    <div class="progress-track absolute top-0 left-0 right-0" onclick="seekPlayer(event)">
+      <div id="player-progress" class="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="h-full flex items-center px-6 gap-6">
+      <div class="flex items-center gap-3 w-64 min-w-0">
+        <div class="w-11 h-11 rounded-lg bg-zinc-800 flex items-center justify-center" id="player-cover"><i class="fas fa-music text-zinc-600"></i></div>
+        <div class="min-w-0"><p class="text-sm font-medium truncate" id="player-title">Not Playing</p><p class="text-xs text-zinc-500 truncate" id="player-artist">—</p></div>
+      </div>
+      <div class="flex-1 flex items-center justify-center gap-5">
+        <button onclick="prevSong()" class="text-zinc-400 hover:text-white transition-colors"><i class="fas fa-step-backward"></i></button>
+        <button onclick="togglePlay()" id="play-btn" class="w-10 h-10 rounded-full bg-amber-500 text-black flex items-center justify-center hover:bg-amber-400 transition-all"><i class="fas fa-play text-sm" id="play-icon"></i></button>
+        <button onclick="nextSong()" class="text-zinc-400 hover:text-white transition-colors"><i class="fas fa-step-forward"></i></button>
+      </div>
+      <div class="flex items-center gap-3 w-48 justify-end">
+        <span class="text-xs text-zinc-500" id="player-time">0:00</span>
+        <div class="flex items-end gap-[3px]" id="waveform"></div>
+        <i class="fas fa-volume-up text-zinc-500 text-sm"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="voice-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeVoiceModal()">
+  <div class="glass p-8 w-full max-w-sm text-center fade-in">
+    <div class="w-20 h-20 rounded-full bg-amber-500/10 mx-auto mb-4 flex items-center justify-center" id="voice-icon-wrap"><i class="fas fa-microphone text-3xl text-amber-400" id="voice-icon"></i></div>
+    <h3 class="text-lg font-semibold mb-2">Voice Assistant</h3>
+    <p class="text-sm text-zinc-400 mb-4" id="voice-status">Listening...</p>
+    <p class="text-sm text-amber-400 min-h-[24px]" id="voice-transcript"></p>
+    <button onclick="closeVoiceModal()" class="btn-secondary mt-6 text-sm">Close</button>
+  </div>
+</div>
+
+<script>
+// ===== SONG DATABASE (WITH LOCAL MP3 PATHS) =====
+const SONGS = [
+  {id:1,title:"Tum Hi Ho",artist:"Arijit Singh",genre:"Bollywood",language:"Hindi",mood:"Sad",year:2013,duration:"4:22",popularity:95, audioUrl:"./music/tum_hi_ho.mp3"},
+  {id:2,title:"Channa Mereya",artist:"Arijit Singh",genre:"Bollywood",language:"Hindi",mood:"Sad",year:2016,duration:"5:32",popularity:92, audioUrl:"./music/channa_mereya.mp3"},
+  {id:3,title:"Kal Ho Naa Ho",artist:"Sonu Nigam",genre:"Bollywood",language:"Hindi",mood:"Melancholic",year:2003,duration:"5:21",popularity:88, audioUrl:"./music/kal_ho_naa_ho.mp3"},
+  {id:4,title:"Roobaroo",artist:"A.R. Rahman",genre:"Bollywood",language:"Hindi",mood:"Motivational",year:2006,duration:"4:45",popularity:85, audioUrl:"./music/roobaroo.mp3"},
+  {id:5,title:"Tujhe Kitna Chahne Lage",artist:"Arijit Singh",genre:"Bollywood",language:"Hindi",mood:"Romantic",year:2019,duration:"4:55",popularity:90, audioUrl:"./music/tujhe_kitna_chahne_lage.mp3"},
+  {id:6,title:"Jeena Jeena",artist:"Atif Aslam",genre:"Bollywood",language:"Hindi",mood:"Romantic",year:2015,duration:"4:12",popularity:84, audioUrl:"./music/jeena_jeena.mp3"},
+  {id:7,title:"Suno Na Suno Na",artist:"Shreya Ghoshal",genre:"Bollywood",language:"Hindi",mood:"Happy",year:2010,duration:"3:58",popularity:78, audioUrl:"./music/suno_na_suno_na.mp3"},
+  {id:8,title:"Snowfall",artist:"Øneheart",genre:"Lo-fi",language:"Instrumental",mood:"Calm",year:2022,duration:"3:12",popularity:82, audioUrl:"./music/snowfall.mp3"},
+  {id:9,title:"Dreamy Night",artist:"Lofi Girl",genre:"Lo-fi",language:"Instrumental",mood:"Calm",year:2021,duration:"2:58",popularity:80, audioUrl:"./music/dreamy_night.mp3"},
+  {id:10,title:"Rainy Afternoon",artist:"ChilledCow",genre:"Lo-fi",language:"Instrumental",mood:"Calm",year:2020,duration:"3:45",popularity:76, audioUrl:"./music/rainy_afternoon.mp3"},
+  {id:11,title:"Late Night Study",artist:"Kupla",genre:"Lo-fi",language:"Instrumental",mood:"Calm",year:2021,duration:"4:10",popularity:74, audioUrl:"./music/late_night_study.mp3"},
+  {id:12,title:"Coffee Shop Vibes",artist:"Jazzinuf",genre:"Lo-fi",language:"Instrumental",mood:"Calm",year:2022,duration:"3:30",popularity:72, audioUrl:"./music/coffee_shop_vibes.mp3"},
+  {id:13,title:"Blinding Lights",artist:"The Weeknd",genre:"Pop",language:"English",mood:"Energetic",year:2020,duration:"3:20",popularity:97, audioUrl:"./music/blinding_lights.mp3"},
+  {id:14,title:"Levitating",artist:"Dua Lipa",genre:"Pop",language:"English",mood:"Happy",year:2021,duration:"3:23",popularity:93, audioUrl:"./music/levitating.mp3"},
+  {id:15,title:"Shape of You",artist:"Ed Sheeran",genre:"Pop",language:"English",mood:"Happy",year:2017,duration:"3:53",popularity:96, audioUrl:"./music/shape_of_you.mp3"},
+  {id:16,title:"Anti-Hero",artist:"Taylor Swift",genre:"Pop",language:"English",mood:"Melancholic",year:2022,duration:"3:20",popularity:91, audioUrl:"./music/anti_hero.mp3"},
+  {id:17,title:"As It Was",artist:"Harry Styles",genre:"Pop",language:"English",mood:"Melancholic",year:2022,duration:"2:47",popularity:89, audioUrl:"./music/as_it_was.mp3"},
+  {id:18,title:"Believer",artist:"Imagine Dragons",genre:"Rock",language:"English",mood:"Motivational",year:2017,duration:"3:24",popularity:94, audioUrl:"./music/believer.mp3"},
+  {id:19,title:"Radioactive",artist:"Imagine Dragons",genre:"Rock",language:"English",mood:"Energetic",year:2012,duration:"3:06",popularity:92, audioUrl:"./music/radioactive.mp3"},
+  {id:20,title:"Fix You",artist:"Coldplay",genre:"Rock",language:"English",mood:"Sad",year:2005,duration:"4:55",popularity:90, audioUrl:"./music/fix_you.mp3"},
+  {id:21,title:"In the End",artist:"Linkin Park",genre:"Rock",language:"English",mood:"Angry",year:2001,duration:"3:36",popularity:91, audioUrl:"./music/in_the_end.mp3"},
+  {id:22,title:"Bohemian Rhapsody",artist:"Queen",genre:"Rock",language:"English",mood:"Energetic",year:1975,duration:"5:55",popularity:98, audioUrl:"./music/bohemian_rhapsody.mp3"},
+  {id:23,title:"Moonlight Sonata",artist:"Beethoven",genre:"Classical",language:"Instrumental",mood:"Melancholic",year:1801,duration:"6:02",popularity:85, audioUrl:"./music/moonlight_sonata.mp3"},
+  {id:24,title:"Fur Elise",artist:"Beethoven",genre:"Classical",language:"Instrumental",mood:"Calm",year:1810,duration:"3:00",popularity:87, audioUrl:"./music/fur_elise.mp3"},
+  {id:25,title:"Clair de Lune",artist:"Debussy",genre:"Classical",language:"Instrumental",mood:"Calm",year:1905,duration:"5:12",popularity:83, audioUrl:"./music/clair_de_lune.mp3"},
+  {id:26,title:"Raga Jog",artist:"Ravi Shankar",genre:"Classical",language:"Instrumental",mood:"Peaceful",year:1967,duration:"8:30",popularity:70, audioUrl:"./music/raga_jog.mp3"},
+  {id:27,title:"HUMBLE.",artist:"Kendrick Lamar",genre:"Hip-Hop",language:"English",mood:"Energetic",year:2017,duration:"2:57",popularity:93, audioUrl:"./music/humble.mp3"},
+  {id:28,title:"God's Plan",artist:"Drake",genre:"Hip-Hop",language:"English",mood:"Happy",year:2018,duration:"3:18",popularity:91, audioUrl:"./music/gods_plan.mp3"},
+  {id:29,title:"Mere Gully Mein",artist:"DIVINE",genre:"Hip-Hop",language:"Hindi",mood:"Energetic",year:2019,duration:"3:25",popularity:82, audioUrl:"./music/mere_gully_mein.mp3"},
+  {id:30,title:"Lose Yourself",artist:"Eminem",genre:"Hip-Hop",language:"English",mood:"Motivational",year:2002,duration:"5:26",popularity:95, audioUrl:"./music/lose_yourself.mp3"},
+  {id:31,title:"So What",artist:"Miles Davis",genre:"Jazz",language:"Instrumental",mood:"Calm",year:1959,duration:"9:22",popularity:78, audioUrl:"./music/so_what.mp3"},
+  {id:32,title:"Take Five",artist:"Dave Brubeck",genre:"Jazz",language:"Instrumental",mood:"Calm",year:1959,duration:"5:24",popularity:80, audioUrl:"./music/take_five.mp3"},
+  {id:33,title:"Get Lucky",artist:"Daft Punk",genre:"Electronic",language:"English",mood:"Happy",year:2013,duration:"4:09",popularity:92, audioUrl:"./music/get_lucky.mp3"},
+  {id:34,title:"Levels",artist:"Avicii",genre:"Electronic",language:"Instrumental",mood:"Energetic",year:2011,duration:"3:18",popularity:90, audioUrl:"./music/levels.mp3"},
+  {id:35,title:"Alone",artist:"Marshmello",genre:"Electronic",language:"Instrumental",mood:"Energetic",year:2016,duration:"3:22",popularity:86, audioUrl:"./music/alone.mp3"},
+  {id:36,title:"Do I Wanna Know?",artist:"Arctic Monkeys",genre:"Indie",language:"English",mood:"Melancholic",year:2013,duration:"4:32",popularity:88, audioUrl:"./music/do_i_wanna_know.mp3"},
+  {id:37,title:"The Less I Know The Better",artist:"Tame Impala",genre:"Indie",language:"English",mood:"Happy",year:2015,duration:"3:36",popularity:87, audioUrl:"./music/the_less_i_know.mp3"},
+  {id:38,title:"Weightless",artist:"Marconi Union",genre:"Ambient",language:"Instrumental",mood:"Peaceful",year:2011,duration:"8:09",popularity:75, audioUrl:"./music/weightless.mp3"},
+  {id:39,title:"Ambient 1",artist:"Brian Eno",genre:"Ambient",language:"Instrumental",mood:"Peaceful",year:1978,duration:"6:30",popularity:72, audioUrl:"./music/ambient_1.mp3"},
+  {id:40,title:"Breathe Me",artist:"Sia",genre:"Pop",language:"English",mood:"Sad",year:2004,duration:"4:32",popularity:79, audioUrl:"./music/breathe_me.mp3"},
+  {id:41,title:"Chal Wahan Jaate Hain",artist:"Arijit Singh",genre:"Bollywood",language:"Hindi",mood:"Romantic",year:2015,duration:"5:10",popularity:81, audioUrl:"./music/chal_wahan_jaate_hain.mp3"},
+  {id:42,title:"Stay",artist:"The Kid LAROI & Justin Bieber",genre:"Pop",language:"English",mood:"Sad",year:2021,duration:"2:21",popularity:88, audioUrl:"./music/stay.mp3"},
+  {id:43,title:"Dynamite",artist:"BTS",genre:"Pop",language:"Korean",mood:"Happy",year:2020,duration:"3:19",popularity:92, audioUrl:"./music/dynamite.mp3"},
+  {id:44,title:"Despacito",artist:"Luis Fonsi",genre:"Pop",language:"Spanish",mood:"Happy",year:2017,duration:"4:41",popularity:96, audioUrl:"./music/despacito.mp3"},
+  {id:45,title:"Stairway to Heaven",artist:"Led Zeppelin",genre:"Rock",language:"English",mood:"Peaceful",year:1971,duration:"8:02",popularity:93, audioUrl:"./music/stairway_to_heaven.mp3"},
+  {id:46,title:"Teri Mitti",artist:"B Praak",genre:"Bollywood",language:"Hindi",mood:"Motivational",year:2019,duration:"4:39",popularity:86, audioUrl:"./music/teri_mitti.mp3"},
+  {id:47,title:"Midnight Rain",artist:"Taylor Swift",genre:"Pop",language:"English",mood:"Melancholic",year:2022,duration:"2:54",popularity:85, audioUrl:"./music/midnight_rain.mp3"},
+  {id:48,title:"Starboy",artist:"The Weeknd",genre:"Electronic",language:"English",mood:"Energetic",year:2016,duration:"3:50",popularity:91, audioUrl:"./music/starboy.mp3"},
+  {id:49,title:"Aadat",artist:"Atif Aslam",genre:"Bollywood",language:"Hindi",mood:"Sad",year:2005,duration:"5:18",popularity:83, audioUrl:"./music/aadat.mp3"},
+  {id:50,title:"Sunflower",artist:"Post Malone",genre:"Pop",language:"English",mood:"Happy",year:2018,duration:"2:38",popularity:90, audioUrl:"./music/sunflower.mp3"},
+  {id:51,title:"Calm After Storm",artist:"The Common Linnets",genre:"Indie",language:"English",mood:"Calm",year:2014,duration:"3:42",popularity:70, audioUrl:"./music/calm_after_storm.mp3"},
+  {id:52,title:"Tadbeer Se Bigdi Hui",artist:"Geeta Dutt",genre:"Classical",language:"Hindi",mood:"Happy",year:1958,duration:"3:25",popularity:65, audioUrl:"./music/tadbeer_se_bigdi_hui.mp3"},
+  {id:53,title:"Deva Shree Ganesha",artist:"Ajay Gogavale",genre:"Bollywood",language:"Hindi",mood:"Motivational",year:2012,duration:"4:30",popularity:80, audioUrl:"./music/deva_shree_ganesha.mp3"},
+  {id:54,title:"Shallow",artist:"Lady Gaga & Bradley Cooper",genre:"Pop",language:"English",mood:"Romantic",year:2018,duration:"3:35",popularity:89, audioUrl:"./music/shallow.mp3"},
+  {id:55,title:"Chasing Cars",artist:"Snow Patrol",genre:"Rock",language:"English",mood:"Sad",year:2006,duration:"4:27",popularity:86, audioUrl:"./music/chasing_cars.mp3"},
+];
+
+// ===== APPLICATION STATE =====
+const APP = {
+  currentUser: null, currentView: 'dashboard', isPlaying: false, currentSong: null,
+  users: [], listeningHistory: [], emotionHistory: [], playlists: [], studySessions: [],
+  pomodoroInterval: null, pomodoroTime: 0, pomodoroRunning: false, pomodoroMode: 'work', pomodoroCount: 0,
+  selectedGenres: [], charts: {},
+};
+
+// Real HTML5 Audio Element
+const audioPlayer = new Audio();
+
+function initApp() {
+  const saved = localStorage.getItem('moodflow_data');
+  if (saved) {
+    const d = JSON.parse(saved);
+    APP.users = d.users || []; APP.listeningHistory = d.listeningHistory || [];
+    APP.emotionHistory = d.emotionHistory || []; APP.playlists = d.playlists || [];
+    APP.studySessions = d.studySessions || [];
+  }
+  if (!APP.users.length) {
+    APP.users = [
+      {id:1,name:"Demo User",email:"demo@moodflow.ai",password:"demo123",genres:["Lo-fi","Bollywood","Pop"],artists:["Arijit Singh","The Weeknd"],language:"Hindi",isAdmin:true},
+      {id:2,name:"Riya Sharma",email:"riya@test.com",password:"pass123",genres:["Bollywood","Classical"],artists:["Arijit Singh","Shreya Ghoshal"],language:"Hindi",isAdmin:false},
+      {id:3,name:"Alex Chen",email:"alex@test.com",password:"pass123",genres:["Electronic","Lo-fi","Pop"],artists:["Daft Punk","Avicii"],language:"English",isAdmin:false},
+      {id:4,name:"Priya Patel",email:"priya@test.com",password:"pass123",genres:["Bollywood","Indie"],artists:["Arijit Singh","Arctic Monkeys"],language:"Hindi",isAdmin:false},
+    ];
+    APP.listeningHistory = [
+      {userId:1,songId:1,timestamp:Date.now()-86400000*6},{userId:1,songId:8,timestamp:Date.now()-86400000*5},
+      {userId:1,songId:13,timestamp:Date.now()-86400000*4},{userId:1,songId:2,timestamp:Date.now()-86400000*3},
+      {userId:1,songId:11,timestamp:Date.now()-86400000*2},{userId:1,songId:18,timestamp:Date.now()-86400000},
+      {userId:1,songId:5,timestamp:Date.now()-3600000},{userId:1,songId:14,timestamp:Date.now()-1800000},
+      {userId:2,songId:1,timestamp:Date.now()-86400000},{userId:2,songId:7,timestamp:Date.now()-43200000},
+      {userId:3,songId:33,timestamp:Date.now()-86400000},{userId:3,songId:34,timestamp:Date.now()-43200000},
+      {userId:4,songId:2,timestamp:Date.now()-86400000},{userId:4,songId:36,timestamp:Date.now()-43200000},
+    ];
+    APP.emotionHistory = [
+      {userId:1,emotion:"stressed",timestamp:Date.now()-86400000*5,source:"text",text:"I'm so stressed about deadlines"},
+      {userId:1,emotion:"happy",timestamp:Date.now()-86400000*3,source:"text",text:"Feeling great today!"},
+      {userId:1,emotion:"relaxed",timestamp:Date.now()-86400000,source:"text",text:"Just chilling this evening"},
+    ];
+    saveData();
+  }
+}
+
+function saveData() { localStorage.setItem('moodflow_data', JSON.stringify({users:APP.users, listeningHistory:APP.listeningHistory, emotionHistory:APP.emotionHistory, playlists:APP.playlists, studySessions:APP.studySessions})); }
+function showToast(msg, type='info') { const t = document.getElementById('toast'); t.textContent = msg; t.style.borderColor = type==='success'?'var(--emerald)':type==='error'?'var(--rose)':'var(--accent)'; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2500); }
+
+// ===== AUTH =====
+function switchAuthTab(tab) { document.getElementById('login-form').classList.toggle('hidden', tab!=='login'); document.getElementById('register-form').classList.toggle('hidden', tab!=='register'); document.getElementById('tab-login').className = tab==='login'?'flex-1 py-2 rounded-md text-sm font-semibold transition-all bg-amber-500/10 text-amber-400':'flex-1 py-2 rounded-md text-sm font-semibold transition-all text-zinc-400'; document.getElementById('tab-register').className = tab==='register'?'flex-1 py-2 rounded-md text-sm font-semibold transition-all bg-amber-500/10 text-amber-400':'flex-1 py-2 rounded-md text-sm font-semibold transition-all text-zinc-400'; }
+function handleLogin() { const email = document.getElementById('login-email').value.trim(); const pass = document.getElementById('login-pass').value; const user = APP.users.find(u=>u.email===email && u.password===pass); if (!user) { showToast('Invalid credentials','error'); return; } APP.currentUser = user; document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('app').classList.remove('hidden'); updateSidebarInfo(); renderView(); showToast(`Welcome back, ${user.name}!`,'success'); }
+function handleRegister() { const name = document.getElementById('reg-name').value.trim(); const email = document.getElementById('reg-email').value.trim(); const pass = document.getElementById('reg-pass').value; if (!name||!email||pass.length<6) { showToast('Please fill all fields','error'); return; } if (APP.users.find(u=>u.email===email)) { showToast('Email already registered','error'); return; } const user = {id:APP.users.length+1,name,email,password:pass,genres:APP.selectedGenres.slice(),artists:[],language:"English",isAdmin:false}; APP.users.push(user); saveData(); APP.currentUser = user; document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('app').classList.remove('hidden'); updateSidebarInfo(); renderView(); showToast('Account created!','success'); }
+function handleLogout() { APP.currentUser = null; APP.currentView = 'dashboard'; stopPlayer(); document.getElementById('app').classList.add('hidden'); document.getElementById('auth-screen').classList.remove('hidden'); }
+function updateSidebarInfo() { if(!APP.currentUser) return; document.getElementById('sidebar-avatar').textContent = APP.currentUser.name.charAt(0).toUpperCase(); document.getElementById('sidebar-name').textContent = APP.currentUser.name; document.getElementById('sidebar-email').textContent = APP.currentUser.email; }
+
+// ===== SIDEBAR =====
+const NAV_ITEMS = [{id:'dashboard',icon:'fa-chart-pie',label:'Dashboard'},{id:'emotion',icon:'fa-brain',label:'Detect Mood'},{id:'recommendations',icon:'fa-wand-magic-sparkles',label:'Recommendations'},{id:'study',icon:'fa-book-open',label:'Study Mode'},{id:'playlists',icon:'fa-list-music',label:'Smart Playlists'},{id:'search',icon:'fa-search',label:'Search Music'},{id:'profile',icon:'fa-user-circle',label:'Profile'},{id:'admin',icon:'fa-shield-halved',label:'Admin Panel'}];
+function renderSidebar() { const nav = document.getElementById('sidebar-nav'); nav.innerHTML = NAV_ITEMS.map(item => { if(item.id==='admin' && (!APP.currentUser || !APP.currentUser.isAdmin)) return ''; return `<div class="sidebar-item ${APP.currentView===item.id?'active':''}" onclick="navigate('${item.id}')"><i class="fas ${item.icon}"></i><span>${item.label}</span></div>`; }).join(''); }
+function navigate(view) { APP.currentView = view; const titles = {dashboard:'Dashboard',emotion:'Mood Detection',recommendations:'Recommendations',study:'Study Mode',playlists:'Smart Playlists',search:'Search Music',profile:'Profile',admin:'Admin Panel'}; document.getElementById('page-title').textContent = titles[view]||'Dashboard'; renderSidebar(); renderView(); }
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+
+// ===== NLP =====
+const EMOTION_KEYWORDS = { happy: ['happy','joy','excited','great','wonderful','amazing','cheerful','delighted','thrilled','elated','good','awesome','fantastic','celebrate','smile','laugh','fun','glad','pleased','blessed','ecstatic'], sad: ['sad','depressed','down','unhappy','melancholy','heartbroken','lonely','gloomy','crying','tears','miss','loss','grief','sorrow','miserable','devastated','hopeless','despair','weep','hurt','pain','broken','empty'], angry: ['angry','furious','mad','irritated','annoyed','frustrated','enraged','hostile','hate','rage','outraged','infuriated','livid','bitter','resentful'], relaxed: ['relaxed','calm','peaceful','serene','tranquil','chill','easy','comfortable','gentle','soothing','quiet','rest','sleepy','lazy','mellow','cozy','carefree','zen'], motivated: ['motivated','inspired','determined','driven','focused','energized','pumped','ready','conquer','achieve','ambitious','goal','coding','work','study','gym','workout','hustle','grind','productive','passionate'], stressed: ['stressed','anxious','worried','overwhelmed','tense','nervous','pressured','exhausted','burnt','panic','deadline','exam','afraid','scared','dread','restless','agitated'] };
+const MOOD_TO_EMOTION = { 'Happy':'happy','Sad':'sad','Energetic':'motivated','Calm':'relaxed','Romantic':'happy','Motivational':'motivated','Melancholic':'sad','Peaceful':'relaxed','Angry':'angry' };
+function detectEmotion(text) { const lower = text.toLowerCase(); const scores = {happy:0,sad:0,angry:0,relaxed:0,motivated:0,stressed:0}; for (const [emotion, keywords] of Object.entries(EMOTION_KEYWORDS)) { for (const kw of keywords) { if (lower.includes(kw)) scores[emotion] += 1; } } if (lower.includes('need motivation') || lower.includes('need energy')) scores.motivated += 2; if (lower.includes('need to relax') || lower.includes('want to calm')) scores.relaxed += 2; const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]); const dominant = sorted[0]; if (dominant[1]===0) return {emotion:'relaxed',confidence:0.5,scores}; const total = Object.values(scores).reduce((a,b)=>a+b,0); return {emotion:dominant[0],confidence:Math.min(dominant[1]/total+0.3,0.98),scores}; }
+function getEmotionSongs(emotion, limit=10) { const targetMoods = Object.entries(MOOD_TO_EMOTION).filter(([,e])=>e===emotion).map(([m])=>m); return SONGS.filter(s=>targetMoods.includes(s.mood)).sort((a,b)=>b.popularity-a.popularity).slice(0,limit); }
+
+// ===== RECOMMENDATIONS =====
+function getContentBasedRecommendations(userId, emotion=null, limit=10) { const user = APP.users.find(u=>u.id===userId); if(!user) return []; const history = APP.listeningHistory.filter(h=>h.userId===userId); const listenedIds = new Set(history.map(h=>h.songId)); let candidates = SONGS.filter(s=>!listenedIds.has(s.id)).map(s => { let score = 0; let reasons = []; if (user.genres.includes(s.genre)) { score += 3; reasons.push(`You like ${s.genre} music`); } if (user.artists && user.artists.includes(s.artist)) { score += 4; reasons.push(`You enjoy ${s.artist}`); } if (user.language===s.language) { score += 2; reasons.push(`Matches your language preference`); } if (emotion) { const targetMoods = Object.entries(MOOD_TO_EMOTION).filter(([,e])=>e===emotion).map(([m])=>m); if (targetMoods.includes(s.mood)) { score += 5; reasons.push(`Matches your ${emotion} mood`); } } score += s.popularity / 100; return {...s, recScore:score, recType:'content', reasons}; }); if (history.length > 0) { const listenedSongs = history.map(h=>SONGS.find(s=>s.id===h.songId)).filter(Boolean); const genres = [...new Set(listenedSongs.map(s=>s.genre))]; candidates = candidates.map(c => { if (genres.includes(c.genre) && !c.reasons.some(r=>r.includes('like'))) { c.recScore += 2; c.reasons.push(`Similar to your listening history`); } return c; }); } return candidates.sort((a,b)=>b.recScore-a.recScore).slice(0,limit); }
+function getCollaborativeRecommendations(userId, limit=10) { const userHistory = APP.listeningHistory.filter(h=>h.userId===userId); const userListened = new Set(userHistory.map(h=>h.songId)); const otherUsers = APP.users.filter(u=>u.id!==userId); const similarities = otherUsers.map(other => { const otherHistory = APP.listeningHistory.filter(h=>h.userId===other.id); const otherListened = new Set(otherHistory.map(h=>h.songId)); const intersection = [...userListened].filter(s=>otherListened.has(s)).length; const union = new Set([...userListened,...otherListened]).size; return {userId:other.id, similarity:union?intersection/union:0, listened:otherListened}; }); similarities.sort((a,b)=>b.similarity-a.similarity); const topSimilar = similarities.filter(s=>s.similarity>0).slice(0,3); let candidates = []; for (const sim of topSimilar) { const newSongs = [...sim.listened].filter(s=>!userListened.has(s)); for (const sid of newSongs) { const song = SONGS.find(s=>s.id===sid); if (song) { const existing = candidates.find(c=>c.id===song.id); if (existing) { existing.recScore += sim.similarity * 5; } else { candidates.push({...song, recScore:sim.similarity*5+song.popularity/20, recType:'collaborative', reasons:[`Users with similar taste liked this`]}); } } } } return candidates.sort((a,b)=>b.recScore-a.recScore).slice(0,limit); }
+function getHybridRecommendations(userId, emotion=null, limit=12) { const content = getContentBasedRecommendations(userId, emotion, limit); const collab = getCollaborativeRecommendations(userId, limit); const merged = new Map(); for (const s of content) { merged.set(s.id, {...s, recScore:s.recScore*0.6, reasons:[...s.reasons], recType:'hybrid'}); } for (const s of collab) { if (merged.has(s.id)) { const existing = merged.get(s.id); existing.recScore += s.recScore * 0.4; existing.reasons.push(...s.reasons.filter(r=>!existing.reasons.includes(r))); existing.recType = 'hybrid'; } else { merged.set(s.id, {...s, recScore:s.recScore*0.4, recType:'hybrid'}); } } return [...merged.values()].sort((a,b)=>b.recScore-a.recScore).slice(0,limit); }
+
+// ===== VIEWS =====
+function renderView() { const area = document.getElementById('content-area'); area.innerHTML = ''; area.className = 'p-6 fade-in'; switch(APP.currentView) { case 'dashboard': renderDashboard(area); break; case 'emotion': renderEmotionDetection(area); break; case 'recommendations': renderRecommendations(area); break; case 'study': renderStudyMode(area); break; case 'playlists': renderSmartPlaylists(area); break; case 'search': renderSearch(area); break; case 'profile': renderProfile(area); break; case 'admin': renderAdmin(area); break; } }
+
+function renderDashboard(area) { const uid = APP.currentUser.id; const history = APP.listeningHistory.filter(h=>h.userId===uid); const emotions = APP.emotionHistory.filter(e=>e.userId===uid); const listenedSongs = history.map(h=>SONGS.find(s=>s.id===h.songId)).filter(Boolean); const genreCounts = {}; listenedSongs.forEach(s => { genreCounts[s.genre] = (genreCounts[s.genre]||0)+1; }); const lastEmotion = emotions.length ? emotions[emotions.length-1].emotion : 'relaxed'; area.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"><div class="glass p-5 hover-border"><div class="flex items-center justify-between mb-3"><span class="text-xs text-zinc-500 uppercase tracking-wider">Songs Played</span><div class="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center"><i class="fas fa-play text-amber-400 text-xs"></i></div></div><p class="text-3xl font-bold" style="font-family:Outfit">${history.length}</p></div><div class="glass p-5 hover-border"><div class="flex items-center justify-between mb-3"><span class="text-xs text-zinc-500 uppercase tracking-wider">Current Mood</span><div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center"><i class="fas fa-brain text-emerald-400 text-xs"></i></div></div><p class="text-3xl font-bold capitalize" style="font-family:Outfit">${lastEmotion}</p></div><div class="glass p-5 hover-border"><div class="flex items-center justify-between mb-3"><span class="text-xs text-zinc-500 uppercase tracking-wider">Top Genre</span><div class="w-8 h-8 rounded-lg bg-cyan-500/10 flex items-center justify-center"><i class="fas fa-guitar text-cyan-400 text-xs"></i></div></div><p class="text-3xl font-bold" style="font-family:Outfit">${Object.keys(genreCounts).length?Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0][0]:'None'}</p></div><div class="glass p-5 hover-border"><div class="flex items-center justify-between mb-3"><span class="text-xs text-zinc-500 uppercase tracking-wider">Study Sessions</span><div class="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center"><i class="fas fa-book text-violet-400 text-xs"></i></div></div><p class="text-3xl font-bold" style="font-family:Outfit">${APP.studySessions.filter(s=>s.userId===uid).length}</p></div></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6"><div class="glass p-5"><h3 class="text-sm font-semibold mb-4 text-zinc-300">Genre Distribution</h3><div style="height:220px"><canvas id="chart-genre"></canvas></div></div><div class="glass p-5"><h3 class="text-sm font-semibold mb-4 text-zinc-300">Mood Trends</h3><div style="height:220px"><canvas id="chart-mood"></canvas></div></div></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="glass p-5"><h3 class="text-sm font-semibold mb-4 text-zinc-300">Recently Played</h3><div class="space-y-2">${listenedSongs.slice(-5).reverse().map(s=>`<div class="flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-800/50 cursor-pointer" onclick="playSong(${s.id})"><div class="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center text-xs text-zinc-500"><i class="fas fa-music"></i></div><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${s.title}</p><p class="text-xs text-zinc-500">${s.artist}</p></div><span class="tag emotion-${MOOD_TO_EMOTION[s.mood]||'relaxed'} text-[10px]">${s.mood}</span></div>`).join('')||'<p class="text-sm text-zinc-500">No songs played yet</p>'}</div></div><div class="glass p-5"><h3 class="text-sm font-semibold mb-4 text-zinc-300">Quick Recommendations</h3><div class="space-y-2">${getHybridRecommendations(uid,lastEmotion,5).map(s=>`<div class="flex items-center gap-3 p-2 rounded-lg hover:bg-zinc-800/50 cursor-pointer" onclick="playSong(${s.id})"><div class="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center text-xs text-zinc-500"><i class="fas fa-music"></i></div><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${s.title}</p><p class="text-xs text-zinc-500">${s.artist}</p></div><span class="text-[10px] text-amber-400">${Math.round(s.recScore*10)/10}</span></div>`).join('')}</div></div></div>`; setTimeout(()=>{ const genreCtx = document.getElementById('chart-genre'); if(genreCtx && Object.keys(genreCounts).length) { APP.charts.genre = new Chart(genreCtx, { type:'doughnut', data:{labels:Object.keys(genreCounts),datasets:[{data:Object.values(genreCounts),backgroundColor:['#f59e0b','#10b981','#06b6d4','#8b5cf6','#f43f5e','#ec4899','#14b8a6','#f97316']}]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#a1a1aa',font:{size:11}}}}}}); } const moodCtx = document.getElementById('chart-mood'); if(moodCtx) { const days = []; for(let i=6;i>=0;i--) days.push(new Date(Date.now()-i*86400000).toLocaleDateString('en',{weekday:'short'})); APP.charts.mood = new Chart(moodCtx, { type:'line', data:{labels:days,datasets:[{label:'Mood Checks',data:days.map((_,i)=>emotions.filter(e=>e.timestamp>Date.now()-(7-i)*86400000&&e.timestamp<=Date.now()-(6-i)*86400000).length),borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,0.1)',fill:true,tension:0.4}]}, options:{responsive:true,maintainAspectRatio:false,scales:{x:{grid:{color:'rgba(39,39,58,0.5)'},ticks:{color:'#71717a'}},y:{grid:{color:'rgba(39,39,58,0.5)'},ticks:{color:'#71717a',stepSize:1}}},plugins:{legend:{labels:{color:'#a1a1aa'}}}}}); } },100); }
+
+function renderEmotionDetection(area) { area.innerHTML = `<div class="max-w-4xl mx-auto"><div class="text-center mb-8"><div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 flex items-center justify-center mx-auto mb-4"><i class="fas fa-brain text-2xl text-amber-400"></i></div><h2 class="text-2xl font-bold mb-2" style="font-family:Outfit">How are you feeling?</h2><p class="text-zinc-400 text-sm">Tell us your mood and we'll find the perfect music</p></div><div class="glass p-6 mb-4"><label class="text-xs text-zinc-400 mb-2 block">Describe your mood in words</label><div class="flex gap-3"><textarea id="mood-text" class="input-field flex-1 resize-none" rows="3" placeholder="I am feeling stressed about my exams..."></textarea><button onclick="analyzeMoodText()" class="btn-primary self-end"><i class="fas fa-magic mr-2"></i>Analyze</button></div></div><div class="glass p-6 mb-4"><label class="text-xs text-zinc-400 mb-2 block">Or speak your mood</label><button onclick="startMoodVoice()" class="btn-secondary w-full py-4" id="voice-mood-btn"><i class="fas fa-microphone mr-2"></i>Tap to Speak</button></div><div class="glass p-6 mb-6"><label class="text-xs text-zinc-400 mb-3 block">Quick mood selection</label><div class="flex flex-wrap gap-2">${['happy','sad','angry','relaxed','motivated','stressed'].map(e=>`<button onclick="selectQuickMood('${e}')" class="tag emotion-${e} cursor-pointer hover:scale-105 transition-transform py-2 px-4 text-sm"><i class="fas fa-${e==='happy'?'smile':e==='sad'?'frown':e==='angry'?'fire':e==='relaxed'?'spa':e==='motivated'?'bolt':'exclamation-triangle'} mr-1"></i>${e.charAt(0).toUpperCase()+e.slice(1)}</button>`).join('')}</div></div><div id="emotion-result" class="hidden"></div><div class="glass p-6"><h3 class="text-sm font-semibold mb-4 text-zinc-300">Emotion History</h3><div class="space-y-2 max-h-64 overflow-y-auto">${APP.emotionHistory.filter(e=>e.userId===APP.currentUser.id).slice(-10).reverse().map(e=>`<div class="flex items-center gap-3 p-2 rounded-lg bg-zinc-900/50"><span class="tag emotion-${e.emotion} text-[10px]">${e.emotion}</span><span class="text-sm text-zinc-400 flex-1">${e.text||'Voice input'}</span><span class="text-xs text-zinc-600">${new Date(e.timestamp).toLocaleString()}</span></div>`).join('')||'<p class="text-sm text-zinc-500">No mood checks yet</p>'}</div></div></div>`; }
+function analyzeMoodText() { const text = document.getElementById('mood-text').value.trim(); if(!text) { showToast('Please describe your mood','error'); return; } showEmotionResult(detectEmotion(text), text); }
+function selectQuickMood(emotion) { showEmotionResult({emotion,confidence:0.95,scores:{}}, `Quick selection: ${emotion}`); }
+function showEmotionResult(result, text) { APP.emotionHistory.push({userId:APP.currentUser.id,emotion:result.emotion,timestamp:Date.now(),source:'text',text}); saveData(); const songs = getEmotionSongs(result.emotion, 6); const container = document.getElementById('emotion-result'); container.classList.remove('hidden'); container.innerHTML = `<div class="glass p-6 glow-accent mb-4 fade-in"><div class="flex items-center gap-4 mb-4"><div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-600/20 flex items-center justify-center"><i class="fas fa-${result.emotion==='happy'?'smile':result.emotion==='sad'?'frown':result.emotion==='angry'?'fire':result.emotion==='relaxed'?'spa':result.emotion==='motivated'?'bolt':'exclamation-triangle'} text-2xl text-amber-400"></i></div><div><p class="text-2xl font-bold capitalize" style="font-family:Outfit">${result.emotion}</p><p class="text-sm text-zinc-400">Confidence: ${Math.round(result.confidence*100)}%</p></div></div><p class="text-sm text-zinc-400 mb-4">Based on your mood, here are some songs:</p><div class="grid grid-cols-1 md:grid-cols-2 gap-2">${songs.map(s=>`<div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 hover:bg-zinc-800/50 cursor-pointer" onclick="playSong(${s.id})"><div class="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center"><i class="fas fa-play text-amber-400 text-xs"></i></div><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${s.title}</p><p class="text-xs text-zinc-500">${s.artist} &middot; ${s.genre}</p></div><span class="tag emotion-${MOOD_TO_EMOTION[s.mood]||'relaxed'} text-[10px]">${s.mood}</span></div>`).join('')}</div><button onclick="navigate('recommendations')" class="btn-primary mt-4 w-full">View Full Recommendations <i class="fas fa-arrow-right ml-2"></i></button></div>`; }
+let moodRecognition = null;
+function startMoodVoice() { if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) { showToast('Speech recognition not supported','error'); return; } const SR = window.SpeechRecognition || window.webkitSpeechRecognition; moodRecognition = new SR(); moodRecognition.continuous = false; moodRecognition.interimResults = false; const btn = document.getElementById('voice-mood-btn'); btn.innerHTML = '<i class="fas fa-circle text-rose-400 animate-pulse mr-2"></i>Listening...'; moodRecognition.onresult = (e) => { document.getElementById('mood-text').value = e.results[0][0].transcript; btn.innerHTML = '<i class="fas fa-microphone mr-2"></i>Tap to Speak'; analyzeMoodText(); }; moodRecognition.onerror = () => { btn.innerHTML = '<i class="fas fa-microphone mr-2"></i>Tap to Speak'; showToast('Voice recognition failed','error'); }; moodRecognition.onend = () => { btn.innerHTML = '<i class="fas fa-microphone mr-2"></i>Tap to Speak'; }; moodRecognition.start(); }
+
+function renderRecommendations(area) { const uid = APP.currentUser.id; const lastEmotion = APP.emotionHistory.filter(e=>e.userId===uid).slice(-1)[0]?.emotion || 'relaxed'; const content = getContentBasedRecommendations(uid, lastEmotion, 6); const collab = getCollaborativeRecommendations(uid, 6); const hybrid = getHybridRecommendations(uid, lastEmotion, 8); area.innerHTML = `<div class="mb-6"><div class="flex items-center gap-3 mb-2"><span class="tag emotion-${lastEmotion}">${lastEmotion}</span><span class="text-sm text-zinc-400">Current detected mood</span></div><div class="flex gap-2 flex-wrap">${['happy','sad','angry','relaxed','motivated','stressed'].map(e=>`<button onclick="renderRecommendationsFor('${e}')" class="text-xs px-3 py-1 rounded-full border border-zinc-700 text-zinc-400 hover:border-amber-500 hover:text-amber-400 transition-all ${e===lastEmotion?'border-amber-500 text-amber-400':''}">${e.charAt(0).toUpperCase()+e.slice(1)}</button>`).join('')}</div></div><div class="glass p-6 mb-6"><h3 class="text-sm font-semibold mb-4 text-zinc-300"><i class="fas fa-wand-magic-sparkles text-amber-400 mr-2"></i>Hybrid Recommendations</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${hybrid.map(s=>renderRecCard(s)).join('')}</div></div><div class="glass p-6 mb-6"><h3 class="text-sm font-semibold mb-4 text-zinc-300"><i class="fas fa-fingerprint text-cyan-400 mr-2"></i>Content-Based</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${content.map(s=>renderRecCard(s)).join('')}</div></div><div class="glass p-6 mb-6"><h3 class="text-sm font-semibold mb-4 text-zinc-300"><i class="fas fa-users text-emerald-400 mr-2"></i>Collaborative Filtering</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${collab.length?collab.map(s=>renderRecCard(s)).join(''):'<p class="text-sm text-zinc-500 col-span-2">Listen to more songs to unlock this</p>'}</div></div>`; }
+function renderRecCard(s) { return `<div class="flex items-center gap-3 p-3 rounded-xl bg-zinc-900/50 hover:bg-zinc-800/50 cursor-pointer transition-all hover-border group" onclick="playSong(${s.id})"><div class="w-12 h-12 rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-700 flex items-center justify-center group-hover:from-amber-500/20 group-hover:to-orange-600/20 transition-all"><i class="fas fa-play text-amber-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity"></i></div><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${s.title}</p><p class="text-xs text-zinc-500">${s.artist} &middot; ${s.genre}</p>${s.reasons&&s.reasons.length?`<p class="text-[10px] text-amber-400/70 mt-1 truncate"><i class="fas fa-info-circle mr-1"></i>${s.reasons[0]}</p>`:''}</div><div class="text-right"><span class="text-xs font-bold text-amber-400">${Math.round(s.recScore*10)/10}</span></div></div>`; }
+function renderRecommendationsFor(emotion) { APP.emotionHistory.push({userId:APP.currentUser.id,emotion,timestamp:Date.now(),source:'manual',text:'Manual selection'}); saveData(); renderView(); }
+
+function renderStudyMode(area) { area.innerHTML = `<div class="max-w-4xl mx-auto"><div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">${[{id:'coding',icon:'fa-code',label:'Coding'},{id:'reading',icon:'fa-book',label:'Reading'},{id:'deepwork',icon:'fa-crosshairs',label:'Deep Work'},{id:'exam',icon:'fa-graduation-cap',label:'Exam Prep'},{id:'meditation',icon:'fa-om',label:'Meditation'}].map(m=>`<button onclick="startStudyMode('${m.id}')" class="glass p-4 text-center hover-border cursor-pointer group" id="study-mode-${m.id}"><i class="fas ${m.icon} text-xl text-zinc-400 group-hover:text-amber-400 transition-colors mb-2"></i><p class="text-xs font-medium">${m.label}</p></button>`).join('')}</div><div class="glass p-8 text-center mb-6 glow-accent"><p class="text-xs text-zinc-500 uppercase tracking-wider mb-4">Pomodoro Timer</p><p class="text-6xl font-bold mb-6" style="font-family:Outfit" id="pomo-display">25:00</p><div class="flex items-center justify-center gap-3 mb-4"><button onclick="togglePomodoro()" class="btn-primary px-8" id="pomo-btn"><i class="fas fa-play mr-2"></i>Start</button><button onclick="resetPomodoro()" class="btn-secondary"><i class="fas fa-redo"></i></button></div><div class="flex items-center justify-center gap-4 text-sm text-zinc-400"><span>Sessions: <strong class="text-amber-400" id="pomo-count">${APP.pomodoroCount}</strong></span><span>Mode: <strong class="capitalize" id="pomo-mode">${APP.pomodoroMode}</strong></span></div></div><div class="glass p-6 mb-6"><h3 class="text-sm font-semibold mb-4 text-zinc-300"><i class="fas fa-headphones text-amber-400 mr-2"></i>Focus Playlists</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${getStudySongs().map(s=>`<div class="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 hover:bg-zinc-800/50 cursor-pointer" onclick="playSong(${s.id})"><div class="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center"><i class="fas fa-play text-amber-400 text-xs"></i></div><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${s.title}</p><p class="text-xs text-zinc-500">${s.artist}</p></div><span class="text-xs text-zinc-600">${s.duration}</span></div>`).join('')}</div></div></div>`; }
+function getStudySongs() { return SONGS.filter(s=>['Lo-fi','Classical','Ambient','Jazz'].includes(s.genre)||['Calm','Peaceful'].includes(s.mood)).sort((a,b)=>b.popularity-a.popularity).slice(0,8); }
+function startStudyMode(mode) { const durations = {coding:25,reading:30,deepwork:45,exam:25,meditation:15}; APP.pomodoroMode = mode; APP.pomodoroTime = (durations[mode]||25)*60; APP.pomodoroRunning = false; updatePomodoroDisplay(); showToast(`${mode} mode activated`,'success'); }
+function togglePomodoro() { if(APP.pomodoroRunning) { clearInterval(APP.pomodoroInterval); APP.pomodoroRunning = false; document.getElementById('pomo-btn').innerHTML = '<i class="fas fa-play mr-2"></i>Resume'; } else { if(APP.pomodoroTime<=0) APP.pomodoroTime = 25*60; APP.pomodoroRunning = true; document.getElementById('pomo-btn').innerHTML = '<i class="fas fa-pause mr-2"></i>Pause'; APP.pomodoroInterval = setInterval(()=>{ APP.pomodoroTime--; updatePomodoroDisplay(); if(APP.pomodoroTime<=0) { clearInterval(APP.pomodoroInterval); APP.pomodoroRunning = false; APP.pomodoroCount++; APP.studySessions.push({userId:APP.currentUser.id,type:APP.pomodoroMode||'Coding',duration:25*60*1000,timestamp:Date.now()}); saveData(); document.getElementById('pomo-btn').innerHTML = '<i class="fas fa-play mr-2"></i>Start'; document.getElementById('pomo-count').textContent = APP.pomodoroCount; showToast('Session complete!','success'); } },1000); } }
+function resetPomodoro() { clearInterval(APP.pomodoroInterval); APP.pomodoroRunning = false; APP.pomodoroTime = 25*60; updatePomodoroDisplay(); document.getElementById('pomo-btn').innerHTML = '<i class="fas fa-play mr-2"></i>Start'; }
+function updatePomodoroDisplay() { const m = Math.floor(APP.pomodoroTime/60); const s = APP.pomodoroTime%60; document.getElementById('pomo-display').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; if(document.getElementById('pomo-mode')) document.getElementById('pomo-mode').textContent = APP.pomodoroMode||'work'; }
+
+function renderSmartPlaylists(area) { area.innerHTML = `<div class="max-w-5xl mx-auto"><div class="glass p-6 mb-6"><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div><label class="text-xs text-zinc-400 mb-2 block">Time</label><div class="flex gap-2">${['Morning','Afternoon','Evening','Night'].map(t=>`<button onclick="setPlaylistFilter('time','${t}')" class="playlist-filter text-xs px-3 py-2 rounded-lg border border-zinc-700 text-zinc-400 hover:border-amber-500 hover:text-amber-400 transition-all" data-filter="time" data-value="${t}">${t}</button>`).join('')}</div></div><div><label class="text-xs text-zinc-400 mb-2 block">Activity</label><div class="flex gap-2 flex-wrap">${['Workout','Study','Relaxation','Travel'].map(a=>`<button onclick="setPlaylistFilter('activity','${a}')" class="playlist-filter text-xs px-3 py-2 rounded-lg border border-zinc-700 text-zinc-400 hover:border-amber-500 hover:text-amber-400 transition-all" data-filter="activity" data-value="${a}">${a}</button>`).join('')}</div></div><div><label class="text-xs text-zinc-400 mb-2 block">Mood</label><div class="flex gap-2 flex-wrap">${['Happy','Sad','Energetic','Calm'].map(m=>`<button onclick="setPlaylistFilter('mood','${m}')" class="playlist-filter text-xs px-3 py-2 rounded-lg border border-zinc-700 text-zinc-400 hover:border-amber-500 hover:text-amber-400 transition-all" data-filter="mood" data-value="${m}">${m}</button>`).join('')}</div></div></div><button onclick="generateSmartPlaylist()" class="btn-primary mt-4"><i class="fas fa-magic mr-2"></i>Generate Playlist</button></div><div id="smart-playlist-result"></div></div>`; }
+let playlistFilters = {time:null,activity:null,mood:null};
+function setPlaylistFilter(type, value) { playlistFilters[type] = playlistFilters[type]===value ? null : value; document.querySelectorAll(`.playlist-filter[data-filter="${type}"]`).forEach(btn=>{ btn.classList.toggle('border-amber-500',btn.dataset.value===playlistFilters[type]); btn.classList.toggle('text-amber-400',btn.dataset.value===playlistFilters[type]); }); }
+function generateSmartPlaylist() { let songs = [...SONGS]; const timeMoods = {Morning:['Energetic','Happy','Motivational'],Afternoon:['Happy','Energetic','Calm'],Evening:['Calm','Romantic','Melancholic'],Night:['Calm','Peaceful','Sad']}; if(playlistFilters.time && timeMoods[playlistFilters.time]) { const f = songs.filter(s=>timeMoods[playlistFilters.time].includes(s.mood)); if(f.length) songs = f; } const activityGenres = {Workout:['Electronic','Hip-Hop','Rock'],Study:['Lo-fi','Classical','Ambient','Jazz'],Relaxation:['Lo-fi','Jazz','Ambient'],Travel:['Pop','Bollywood','Indie']}; if(playlistFilters.activity && activityGenres[playlistFilters.activity]) { const f = songs.filter(s=>activityGenres[playlistFilters.activity].includes(s.genre)); if(f.length) songs = f; } if(playlistFilters.mood) { const f = songs.filter(s=>s.mood===playlistFilters.mood); if(f.length) songs = f; } songs = songs.sort(()=>Math.random()-0.5).slice(0,12); const name = `${playlistFilters.time||'My'} ${playlistFilters.activity||'Mix'} ${playlistFilters.mood||''} Playlist`.replace(/\s+/g,' ').trim(); document.getElementById('smart-playlist-result').innerHTML = `<div class="glass p-6 mb-6 fade-in"><div class="flex items-center justify-between mb-4"><div><h3 class="text-lg font-bold" style="font-family:Outfit">${name}</h3><p class="text-xs text-zinc-500">${songs.length} songs</p></div><div class="flex gap-2"><button onclick="saveGeneratedPlaylist('${name}', [${songs.map(s=>s.id).join(',')}])" class="btn-secondary text-xs"><i class="fas fa-bookmark mr-1"></i>Save</button><button onclick="playSongList([${songs.map(s=>s.id).join(',')}])" class="btn-primary text-xs"><i class="fas fa-play mr-1"></i>Play All</button></div></div>${renderSongList(songs)}</div>`; }
+function saveGeneratedPlaylist(name, songIds) { APP.playlists.push({id:Date.now(),userId:APP.currentUser.id,name,songs:songIds}); saveData(); showToast('Playlist saved!','success'); }
+
+function renderSearch(area) { area.innerHTML = `<div class="max-w-5xl mx-auto"><div class="glass p-6 mb-6"><div class="flex gap-3 mb-4"><input id="search-input" type="text" class="input-field flex-1" placeholder="Search by song, artist, genre, or mood..." oninput="performSearch(this.value)"><button onclick="performSearch(document.getElementById('search-input').value)" class="btn-primary"><i class="fas fa-search"></i></button></div><div class="flex gap-2 flex-wrap">${['Arijit Singh','Lo-fi','Bollywood','Energetic','Calm','The Weeknd','Sad'].map(t=>`<button onclick="document.getElementById('search-input').value='${t}';performSearch('${t}')" class="text-xs px-3 py-1 rounded-full border border-zinc-700 text-zinc-400 hover:border-amber-500 hover:text-amber-400 transition-all">${t}</button>`).join('')}</div></div><div id="search-results"></div></div>`; }
+function performSearch(query) { if(!query.trim()) return; const q = query.toLowerCase(); const results = SONGS.filter(s=>s.title.toLowerCase().includes(q)||s.artist.toLowerCase().includes(q)||s.genre.toLowerCase().includes(q)||s.mood.toLowerCase().includes(q)); document.getElementById('search-results').innerHTML = `<div class="glass p-6 fade-in"><p class="text-sm text-zinc-400 mb-4">${results.length} results for "${query}"</p>${results.length?renderSongList(results):'<p class="text-sm text-zinc-500">No results found.</p>'}</div>`; }
+function handleGlobalSearch(query) { if(query.length>=2) { navigate('search'); setTimeout(()=>{document.getElementById('search-input').value=query;performSearch(query);},100); } }
+
+function renderProfile(area) { const u = APP.currentUser; area.innerHTML = `<div class="max-w-3xl mx-auto"><div class="glass p-8 text-center mb-6"><div class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-500/30 to-orange-600/30 flex items-center justify-center mx-auto mb-4 text-3xl font-bold text-amber-400" style="font-family:Outfit">${u.name.charAt(0)}</div><h2 class="text-2xl font-bold" style="font-family:Outfit">${u.name}</h2><p class="text-sm text-zinc-400">${u.email}</p></div><div class="glass p-6 mb-6"><h3 class="text-sm font-semibold mb-4 text-zinc-300">Edit Profile</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label class="text-xs text-zinc-400 mb-1 block">Name</label><input id="profile-name" class="input-field" value="${u.name}"></div><div><label class="text-xs text-zinc-400 mb-1 block">Language</label><select id="profile-lang" class="input-field">${['English','Hindi','Spanish','Korean','Instrumental'].map(l=>`<option value="${l}" ${u.language===l?'selected':''}>${l}</option>`).join('')}</select></div></div><div class="mt-4"><label class="text-xs text-zinc-400 mb-2 block">Favorite Genres</label><div class="flex flex-wrap gap-2" id="profile-genres">${['Bollywood','Pop','Rock','Lo-fi','Classical','Hip-Hop','Jazz','Electronic','Indie','Ambient'].map(g=>`<button onclick="toggleProfileGenre('${g}')" class="text-xs px-3 py-1.5 rounded-full border transition-all ${u.genres.includes(g)?'border-amber-500 text-amber-400 bg-amber-500/10':'border-zinc-700 text-zinc-400'}" data-genre="${g}">${g}</button>`).join('')}</div></div><div class="mt-4"><label class="text-xs text-zinc-400 mb-2 block">Favorite Artists</label><input id="profile-artists" class="input-field" value="${(u.artists||[]).join(', ')}"></div><button onclick="saveProfile()" class="btn-primary mt-4">Save Changes</button></div></div>`; }
+let profileGenres = null;
+function toggleProfileGenre(genre) { if(profileGenres===null) profileGenres = [...APP.currentUser.genres]; const idx = profileGenres.indexOf(genre); if(idx>=0) profileGenres.splice(idx,1); else profileGenres.push(genre); document.querySelectorAll('#profile-genres button').forEach(btn=>{ const isActive = profileGenres.includes(btn.dataset.genre); btn.className = `text-xs px-3 py-1.5 rounded-full border transition-all ${isActive?'border-amber-500 text-amber-400 bg-amber-500/10':'border-zinc-700 text-zinc-400'}`; }); }
+function saveProfile() { const u = APP.currentUser; u.name = document.getElementById('profile-name').value.trim()||u.name; u.language = document.getElementById('profile-lang').value; if(profileGenres) u.genres = profileGenres; const a = document.getElementById('profile-artists').value; if(a) u.artists = a.split(',').map(x=>x.trim()).filter(Boolean); profileGenres = null; updateSidebarInfo(); saveData(); showToast('Profile updated!','success'); }
+
+function renderAdmin(area) { if(!APP.currentUser?.isAdmin) { area.innerHTML='<p class="text-zinc-500">Access denied</p>'; return; } area.innerHTML = `<div class="max-w-6xl mx-auto"><div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6"><div class="glass p-5"><p class="text-xs text-zinc-500 mb-1">Total Songs</p><p class="text-2xl font-bold text-amber-400" style="font-family:Outfit">${SONGS.length}</p></div><div class="glass p-5"><p class="text-xs text-zinc-500 mb-1">Total Users</p><p class="text-2xl font-bold text-emerald-400" style="font-family:Outfit">${APP.users.length}</p></div><div class="glass p-5"><p class="text-xs text-zinc-500 mb-1">Total Plays</p><p class="text-2xl font-bold text-cyan-400" style="font-family:Outfit">${APP.listeningHistory.length}</p></div><div class="glass p-5"><p class="text-xs text-zinc-500 mb-1">Mood Checks</p><p class="text-2xl font-bold text-violet-400" style="font-family:Outfit">${APP.emotionHistory.length}</p></div></div><div class="glass p-6 mb-6"><div class="flex items-center justify-between mb-4"><h3 class="text-sm font-semibold text-zinc-300">Song Library</h3><button onclick="showAddSongForm()" class="btn-primary text-xs"><i class="fas fa-plus mr-1"></i>Add Song</button></div><div id="add-song-form" class="hidden mb-4 p-4 rounded-lg bg-zinc-900/50"><div class="grid grid-cols-2 md:grid-cols-3 gap-3"><input id="new-title" class="input-field text-sm" placeholder="Song Title"><input id="new-artist" class="input-field text-sm" placeholder="Artist"><select id="new-genre" class="input-field text-sm">${['Bollywood','Pop','Rock','Lo-fi','Classical','Hip-Hop','Jazz','Electronic','Indie','Ambient'].map(g=>`<option>${g}</option>`).join('')}</select><select id="new-lang" class="input-field text-sm">${['English','Hindi','Spanish','Korean','Instrumental'].map(l=>`<option>${l}</option>`).join('')}</select><select id="new-mood" class="input-field text-sm">${['Happy','Sad','Energetic','Calm','Romantic','Motivational','Melancholic','Peaceful','Angry'].map(m=>`<option>${m}</option>`).join('')}</select><input id="new-url" class="input-field text-sm" placeholder="./music/filename.mp3"></div><div class="flex gap-2 mt-3"><button onclick="addNewSong()" class="btn-primary text-xs">Add</button><button onclick="document.getElementById('add-song-form').classList.add('hidden')" class="btn-secondary text-xs">Cancel</button></div></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="text-left text-xs text-zinc-500 border-b border-zinc-800"><th class="pb-2">Title</th><th class="pb-2">Artist</th><th class="pb-2">Genre</th><th class="pb-2">Mood</th><th class="pb-2">Audio</th></tr></thead><tbody>${SONGS.slice(0,20).map(s=>`<tr class="border-b border-zinc-800/50 hover:bg-zinc-800/30"><td class="py-2 font-medium">${s.title}</td><td class="py-2 text-zinc-400">${s.artist}</td><td class="py-2"><span class="tag bg-zinc-800 text-zinc-300 text-[10px]">${s.genre}</span></td><td class="py-2"><span class="tag emotion-${MOOD_TO_EMOTION[s.mood]||'relaxed'} text-[10px]">${s.mood}</span></td><td class="py-2 text-xs ${s.audioUrl?'text-emerald-400':'text-zinc-600'}">${s.audioUrl?'Ready':'Missing'}</td></tr>`).join('')}</tbody></table></div></div></div>`; }
+function showAddSongForm() { document.getElementById('add-song-form').classList.remove('hidden'); }
+function addNewSong() { const title = document.getElementById('new-title').value.trim(); const artist = document.getElementById('new-artist').value.trim(); if(!title||!artist) { showToast('Title and artist required','error'); return; } SONGS.push({id:SONGS.length+1,title,artist,genre:document.getElementById('new-genre').value,language:document.getElementById('new-lang').value,mood:document.getElementById('new-mood').value,year:2024,duration:"3:30",popularity:70,audioUrl:document.getElementById('new-url').value.trim()||null}); showToast('Song added!','success'); renderView(); }
+
+function renderSongList(songs) { return `<div class="space-y-1">${songs.map((s,i)=>`<div class="song-row" onclick="playSong(${s.id})"><div class="relative w-6 text-center"><span class="song-num text-xs text-zinc-600">${i+1}</span><span class="play-btn absolute inset-0 flex items-center justify-center"><i class="fas fa-play text-amber-400 text-[10px]"></i></span></div><div class="min-w-0"><p class="text-sm font-medium truncate">${s.title}</p><p class="text-xs text-zinc-500">${s.artist}</p></div><span class="tag emotion-${MOOD_TO_EMOTION[s.mood]||'relaxed'} text-[10px] genre-col">${s.mood}</span><span class="text-xs text-zinc-500 lang-col">${s.genre}</span><span class="text-xs text-zinc-600">${s.duration}</span><button onclick="event.stopPropagation();addToLiked(${s.id})" class="text-zinc-600 hover:text-rose-400 transition-colors"><i class="far fa-heart text-xs"></i></button></div>`).join('')}</div>`; }
+
+// ===== REAL HTML5 AUDIO PLAYER =====
+let playerQueue = [];
+
+function playSong(id) {
+  const song = SONGS.find(s => s.id === id);
+  if(!song) return;
+
+  // Check if the song has a real audio source
+  if(!song.audioUrl) {
+    showToast('No audio file found for this song. Add MP3 to /music folder.', 'error');
+    return;
+  }
+
+  APP.currentSong = song;
+  APP.isPlaying = true;
+  
+  // Load and play real audio
+  audioPlayer.src = song.audioUrl;
+  audioPlayer.play().catch(e => {
+    showToast('Audio file missing or failed to load. Check /music folder.', 'error');
+  });
+  
+  // Update UI
+  document.getElementById('player-bar').style.display = 'block';
+  document.getElementById('player-title').textContent = song.title;
+  document.getElementById('player-artist').textContent = song.artist;
+  document.getElementById('play-icon').className = 'fas fa-pause text-sm';
+  
+  // Record listening history
+  APP.listeningHistory.push({userId:APP.currentUser.id, songId:song.id, timestamp:Date.now()});
+  saveData();
+  
+  startWaveform();
+
+  // Update progress bar automatically
+  audioPlayer.ontimeupdate = () => {
+    if(audioPlayer.duration) {
+      const progress = audioPlayer.currentTime / audioPlayer.duration;
+      document.getElementById('player-progress').style.width = (progress * 100) + '%';
+      const elapsed = Math.floor(audioPlayer.currentTime);
+      document.getElementById('player-time').textContent = `${Math.floor(elapsed/60)}:${String(elapsed%60).padStart(2,'0')}`;
+    }
+  };
+
+  // Play next song when current ends
+  audioPlayer.onended = () => nextSong();
+  
+  // Handle audio errors
+  audioPlayer.onerror = () => {
+    showToast('Failed to load audio. Is the MP3 in the /music folder?', 'error');
+    stopWaveform();
+  };
+}
+
+function playSongList(ids) { playerQueue = ids.slice(); if(playerQueue.length) playSong(playerQueue[0]); }
+function togglePlay() { if(!APP.currentSong) return; APP.isPlaying = !APP.isPlaying; if(APP.isPlaying) { audioPlayer.play(); startWaveform(); document.getElementById('play-icon').className = 'fas fa-pause text-sm'; } else { audioPlayer.pause(); stopWaveform(); document.getElementById('play-icon').className = 'fas fa-play text-sm'; } }
+function nextSong() { if(!playerQueue.length) { const withAudio = SONGS.filter(s => s.audioUrl); const random = withAudio[Math.floor(Math.random() * withAudio.length)]; if(random) playSong(random.id); return; } const curIdx = playerQueue.indexOf(APP.currentSong?.id); const nextIdx = curIdx >= 0 && curIdx < playerQueue.length-1 ? curIdx+1 : 0; playSong(playerQueue[nextIdx]); }
+function prevSong() { if(!playerQueue.length) return; const curIdx = playerQueue.indexOf(APP.currentSong?.id); const prevIdx = curIdx > 0 ? curIdx-1 : playerQueue.length-1; playSong(playerQueue[prevIdx]); }
+function seekPlayer(e) { if(!audioPlayer.duration) return; const rect = e.currentTarget.getBoundingClientRect(); const percent = (e.clientX - rect.left) / rect.width; audioPlayer.currentTime = percent * audioPlayer.duration; }
+function stopPlayer() { audioPlayer.pause(); APP.isPlaying = false; stopWaveform(); }
+function startWaveform() { const wf = document.getElementById('waveform'); wf.innerHTML = ''; for(let i=0;i<5;i++) { const bar = document.createElement('div'); bar.className = 'wave-bar'; bar.style.animationDelay = `${i*0.15}s`; wf.appendChild(bar); } }
+function stopWaveform() { document.querySelectorAll('.wave-bar').forEach(b=>b.style.animationPlayState='paused'); }
+function addToLiked(id) { showToast('Added to liked songs','success'); }
+
+// ===== VOICE ASSISTANT =====
+function startVoiceAssistant() { if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) { showToast('Speech recognition not supported','error'); return; } const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const recognition = new SR(); recognition.continuous = false; recognition.interimResults = true; document.getElementById('voice-modal').classList.remove('hidden'); document.getElementById('voice-status').textContent = 'Listening...'; document.getElementById('voice-transcript').textContent = ''; document.getElementById('voice-icon').className = 'fas fa-microphone text-3xl text-amber-400 animate-pulse'; recognition.onresult = (e) => { document.getElementById('voice-transcript').textContent = e.results[0][0].transcript; if(e.results[0].isFinal) processVoiceCommand(e.results[0][0].transcript); }; recognition.onerror = () => { document.getElementById('voice-status').textContent = 'Could not hear you.'; document.getElementById('voice-icon').className = 'fas fa-microphone-slash text-3xl text-zinc-500'; }; recognition.onend = () => { document.getElementById('voice-icon').className = 'fas fa-microphone text-3xl text-amber-400'; }; recognition.start(); }
+function processVoiceCommand(text) { const lower = text.toLowerCase(); document.getElementById('voice-status').textContent = 'Processing...'; setTimeout(()=>{ if (lower.includes('relax') || lower.includes('calm')) { navigate('emotion'); setTimeout(()=>selectQuickMood('relaxed'),300); } else if (lower.includes('study') || lower.includes('focus')) { navigate('study'); } else if (lower.includes('arijit')) { navigate('search'); setTimeout(()=>{document.getElementById('search-input').value='Arijit Singh';performSearch('Arijit Singh');},300); } else if (lower.includes('play')) { const lastEmotion = APP.emotionHistory.filter(e=>e.userId===APP.currentUser.id).slice(-1)[0]?.emotion || 'relaxed'; const songs = getEmotionSongs(lastEmotion, 5); if(songs.length) { playSongList(songs.map(s=>s.id)); navigate('recommendations'); } } else { const result = detectEmotion(text); showEmotionResult(result, text); navigate('emotion'); } setTimeout(closeVoiceModal, 1500); }, 800); }
+function closeVoiceModal() { document.getElementById('voice-modal').classList.add('hidden'); }
+
+// ===== INIT =====
+function initGenrePrefs() { const genres = ['Bollywood','Pop','Rock','Lo-fi','Classical','Hip-Hop','Jazz','Electronic','Indie','Ambient']; document.getElementById('genre-prefs').innerHTML = genres.map(g=>`<button type="button" onclick="toggleRegGenre(this,'${g}')" class="text-xs px-3 py-1.5 rounded-full border border-zinc-700 text-zinc-400 transition-all">${g}</button>`).join(''); }
+function toggleRegGenre(btn, genre) { const idx = APP.selectedGenres.indexOf(genre); if(idx>=0) { APP.selectedGenres.splice(idx,1); btn.className='text-xs px-3 py-1.5 rounded-full border border-zinc-700 text-zinc-400 transition-all'; } else { APP.selectedGenres.push(genre); btn.className='text-xs px-3 py-1.5 rounded-full border border-amber-500 text-amber-400 bg-amber-500/10 transition-all'; } }
+
+initApp();
+initGenrePrefs();
+renderSidebar();
+
+document.addEventListener('keydown', (e) => { if(e.key===' ' && APP.currentSong && document.activeElement.tagName!=='INPUT' && document.activeElement.tagName!=='TEXTAREA' && document.activeElement.tagName!=='SELECT') { e.preventDefault(); togglePlay(); } });
+if(window.innerWidth < 1024) document.getElementById('sidebar').classList.add('-translate-x-full');
+</script>
+</body>
+</html>

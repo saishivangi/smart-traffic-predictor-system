@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlameEats — South Indian Food Delivery</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        bg: '#0C0C0C',
+        card: '#161616',
+        elevated: '#1E1E1E',
+        accent: '#FF6B35',
+        'accent-light': '#FF8A5C',
+        amber: '#FFB347',
+        success: '#34D399',
+        danger: '#F87171',
+        border: '#2A2A2A',
+        muted: '#777777',
+      },
+      fontFamily: {
+        display: ['Outfit', 'sans-serif'],
+        body: ['DM Sans', 'sans-serif'],
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0C0C0C; color: #F0F0F0; font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #161616; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+  .bg-orbs::before, .bg-orbs::after {
+    content: ''; position: fixed; border-radius: 50%; filter: blur(120px); opacity: 0.12; z-index: 0; pointer-events: none;
+  }
+  .bg-orbs::before {
+    width: 600px; height: 600px; background: #FF6B35; top: -200px; left: -100px;
+    animation: orbFloat1 20s ease-in-out infinite;
+  }
+  .bg-orbs::after {
+    width: 500px; height: 500px; background: #FFB347; bottom: -150px; right: -100px;
+    animation: orbFloat2 25s ease-in-out infinite;
+  }
+  @keyframes orbFloat1 {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(80px, 120px); }
+    66% { transform: translate(-40px, 60px); }
+  }
+  @keyframes orbFloat2 {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(-60px, -80px); }
+    66% { transform: translate(40px, -40px); }
+  }
+
+  .page-enter { animation: pageIn 0.35s ease-out forwards; }
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pulse-dot { animation: pulseDot 2s ease-in-out infinite; }
+  @keyframes pulseDot {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.5); }
+    50% { box-shadow: 0 0 0 12px rgba(255,107,53,0); }
+  }
+
+  .float-1 { animation: float1 6s ease-in-out infinite; }
+  .float-2 { animation: float2 8s ease-in-out infinite; }
+  .float-3 { animation: float3 7s ease-in-out infinite; }
+  @keyframes float1 { 0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-20px) rotate(5deg)} }
+  @keyframes float2 { 0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-15px) rotate(-3deg)} }
+  @keyframes float3 { 0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-25px) rotate(4deg)} }
+
+  .shimmer { background: linear-gradient(90deg, #1E1E1E 25%, #2A2A2A 50%, #1E1E1E 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  .cart-bounce { animation: cartBounce 0.4s ease; }
+  @keyframes cartBounce { 0%{transform:scale(1)}30%{transform:scale(1.3)}60%{transform:scale(0.9)}100%{transform:scale(1)} }
+
+  .toast-in { animation: toastIn 0.4s ease-out forwards; }
+  .toast-out { animation: toastOut 0.3s ease-in forwards; }
+  @keyframes toastIn { from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1} }
+  @keyframes toastOut { from{transform:translateX(0);opacity:1}to{transform:translateX(100%);opacity:0} }
+
+  .track-fill { animation: trackFill 1s ease-out forwards; }
+  @keyframes trackFill { from{height:0}to{height:100%} }
+
+  .typing-dot { animation: typingDot 1.4s ease-in-out infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingDot { 0%,60%,100%{opacity:0.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)} }
+
+  .glow-card { transition: all 0.3s ease; }
+  .glow-card:hover { box-shadow: 0 0 30px rgba(255,107,53,0.15), 0 8px 32px rgba(0,0,0,0.4); transform: translateY(-4px); }
+
+  .route-dot { animation: routeMove 8s linear infinite; }
+  @keyframes routeMove { 0%{offset-distance:0%}100%{offset-distance:100%} }
+
+  .add-fly { animation: addFly 0.5s ease-out forwards; }
+  @keyframes addFly { 0%{transform:scale(1);opacity:1}50%{transform:scale(1.2);opacity:0.8}100%{transform:scale(0.5);opacity:0} }
+
+  /* Banana leaf pattern for hero decoration */
+  .leaf-pattern {
+    background-image: radial-gradient(ellipse at 20% 80%, rgba(52,211,153,0.06) 0%, transparent 50%),
+                      radial-gradient(ellipse at 80% 20%, rgba(255,107,53,0.06) 0%, transparent 50%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body class="bg-orbs">
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useContext, createContext, useRef, useCallback, useMemo } = React;
+
+// ===================== DATA =====================
+const RESTAURANTS = [
+  {
+    id: 1, name: "Dosa Junction", category: "Tamil Nadu", priceRange: "$",
+    rating: 4.8, deliveryTime: "20-30", minOrder: 8,
+    image: "https://picsum.photos/seed/dosa-crepe-food/400/250",
+    tags: ["dosa", "tiffin", "chutney", "sambar", "tamil"],
+    description: "Crispy golden dosas, fluffy uttapams and piping hot sambar — the soul of South Indian tiffin.",
+    menu: [
+      { id: 101, name: "Mysore Masala Dosa", price: 8.99, desc: "Crispy dosa with red chutney spread, potato masala filling, sambar & chutneys", tags: ["popular","spicy"], icon: "fa-plate-wheat" },
+      { id: 102, name: "Ghee Roast Dosa", price: 9.49, desc: "Paper-thin dosa roasted in pure ghee, served with sambar and coconut chutney", tags: ["classic","premium"], icon: "fa-fire" },
+      { id: 103, name: "Uttapam Deluxe", price: 7.99, desc: "Thick rice pancake topped with onion, tomato, green chillies & coriander", tags: ["filling","popular"], icon: "fa-circle" },
+      { id: 104, name: "Medu Vada (2 pc)", price: 5.99, desc: "Crispy lentil fritters with sambar and coconut chutney", tags: ["starter","classic"], icon: "fa-ring" },
+      { id: 105, name: "Filter Coffee", price: 2.99, desc: "Traditional South Indian filter coffee with frothed milk", tags: ["drink","popular"], icon: "fa-mug-hot" },
+      { id: 106, name: "Pongal", price: 6.49, desc: "Creamy rice & moong dal with pepper, cumin, cashews and ghee", tags: ["comfort","breakfast"], icon: "fa-bowl-rice" },
+    ]
+  },
+  {
+    id: 2, name: "Chettinad Spice House", category: "Chettinad", priceRange: "$$",
+    rating: 4.9, deliveryTime: "30-40", minOrder: 15,
+    image: "https://picsum.photos/seed/chettinad-spice/400/250",
+    tags: ["chettinad", "curry", "spicy", "non-veg", "chicken"],
+    description: "Bold, fiery Chettinad cuisine from the heart of Karaikudi — aromatic spices and unforgettable heat.",
+    menu: [
+      { id: 201, name: "Chettinad Chicken", price: 14.99, desc: "Chicken in fiery black pepper, star anise & kalpasi masala gravy", tags: ["popular","spicy","signature"], icon: "fa-drumstick-bite" },
+      { id: 202, name: "Pepper Chicken Fry", price: 12.99, desc: "Dry-roasted chicken with cracked black pepper and curry leaves", tags: ["spicy","popular"], icon: "fa-pepper-hot" },
+      { id: 203, name: "Chettinad Fish Curry", price: 15.99, desc: "Seer fish in tangy tamarind-chettinad masala", tags: ["seafood","premium"], icon: "fa-fish" },
+      { id: 204, name: "Mutton Chukka", price: 16.99, desc: "Slow-cooked mutton dry fry with aromatic spice blend", tags: ["premium","signature"], icon: "fa-utensils" },
+      { id: 205, name: "Kara Kuzhambu", price: 9.99, desc: "Spicy-tangy tamarind curry with garlic and pearl onions", tags: ["spicy","vegetarian"], icon: "fa-bowl-food" },
+    ]
+  },
+  {
+    id: 3, name: "Malabar Kitchen", category: "Kerala", priceRange: "$$",
+    rating: 4.7, deliveryTime: "25-35", minOrder: 12,
+    image: "https://picsum.photos/seed/kerala-sadya/400/250",
+    tags: ["kerala", "seafood", "coconut", "malabar", "parotta"],
+    description: "Coastal flavors from God's Own Country — flaky parottas, coconut curries and fresh catch of the day.",
+    menu: [
+      { id: 301, name: "Malabar Parotta (2 pc)", price: 5.99, desc: "Flaky, layered Kerala parotta with coconut chicken curry", tags: ["popular","classic"], icon: "fa-layer-group" },
+      { id: 302, name: "Kerala Fish Curry", price: 13.99, desc: "King fish in rich coconut milk and kokum curry", tags: ["seafood","popular"], icon: "fa-fish" },
+      { id: 303, name: "Chicken Stew & Appam", price: 11.99, desc: "Tender chicken in coconut milk stew with lacy appam", tags: ["comfort","popular"], icon: "fa-bowl-food" },
+      { id: 304, name: "Prawn Masala", price: 14.99, desc: "Juicy prawns in spicy coconut-onion masala", tags: ["seafood","premium"], icon: "fa-shrimp" },
+      { id: 305, name: "Thalassery Biryani", price: 13.49, desc: "Fragrant Kaima rice biryani with chicken, fried onions & raisins", tags: ["premium","signature"], icon: "fa-bowl-rice" },
+      { id: 306, name: "Payasam", price: 4.99, desc: "Traditional Kerala semiya payasam with jaggery and coconut milk", tags: ["dessert","sweet"], icon: "fa-ice-cream" },
+    ]
+  },
+  {
+    id: 4, name: "Andhra Gunpowder", category: "Andhra", priceRange: "$",
+    rating: 4.6, deliveryTime: "25-35", minOrder: 10,
+    image: "https://picsum.photos/seed/andhra-spice/400/250",
+    tags: ["andhra", "spicy", "biryani", "pickle", "gunpowder"],
+    description: "Fiery Andhra flavors — from legendary biryanis to the famous gunpowder chutney and avakaya.",
+    menu: [
+      { id: 401, name: "Andhra Chicken Biryani", price: 12.99, desc: "Aromatic spiced rice with tender chicken, fried onions & raita", tags: ["popular","signature"], icon: "fa-bowl-rice" },
+      { id: 402, name: "Gongura Mutton", price: 15.99, desc: "Tender mutton in tangy sorrel leaf gravy — an Andhra icon", tags: ["premium","signature"], icon: "fa-leaf" },
+      { id: 403, name: "Pesarattu Dosa", price: 7.49, desc: "Green moong dal crepe with ginger chutney and upma filling", tags: ["healthy","breakfast"], icon: "fa-seedling" },
+      { id: 404, name: "Avakaya Rice", price: 8.99, desc: "Rice mixed with fiery mango pickle, sesame oil & roasted peanuts", tags: ["spicy","value"], icon: "fa-pepper-hot" },
+      { id: 405, name: "Royyala Iguru", price: 14.49, desc: "Dry prawn masala with onion, tomato and spice blend", tags: ["seafood","spicy"], icon: "fa-shrimp" },
+    ]
+  },
+  {
+    id: 5, name: "Mysore Tiffin Room", category: "Karnataka", priceRange: "$",
+    rating: 4.5, deliveryTime: "20-30", minOrder: 8,
+    image: "https://picsum.photos/seed/mysore-dosa-room/400/250",
+    tags: ["karnataka", "mysore", "bisi bele", "tiffin", "idli"],
+    description: "Classic Karnataka tiffin — soft idlis, Bisi Bele Bath, and the legendary Mysore Pak.",
+    menu: [
+      { id: 501, name: "Idli Sambar (3 pc)", price: 5.49, desc: "Steamed rice-lentil cakes with sambar and coconut chutney", tags: ["classic","value","popular"], icon: "fa-circle" },
+      { id: 502, name: "Bisi Bele Bath", price: 8.99, desc: "Spiced rice-lentil dish with vegetables, ghee and boondhi", tags: ["popular","comfort"], icon: "fa-bowl-rice" },
+      { id: 503, name: "Mysore Pak", price: 4.99, desc: "Rich ghee and gram flour fudge — Mysore's sweet legacy", tags: ["dessert","signature","sweet"], icon: "fa-cube" },
+      { id: 504, name: "Ragi Mudde & Sambar", price: 7.99, desc: "Finger millet ball with piping hot sambar — a Karnataka staple", tags: ["healthy","traditional"], icon: "fa-bowl-food" },
+      { id: 505, name: "Kesari Bath", price: 4.49, desc: "Semolina sweet with saffron, ghee, cashews and pineapple", tags: ["dessert","sweet"], icon: "fa-cookie" },
+      { id: 506, name: "Mangaluru Buns", price: 6.49, desc: "Sweet banana puris with coconut chutney", tags: ["snack","unique"], icon: "fa-circle" },
+    ]
+  },
+  {
+    id: 6, name: "Temple Town Feasts", category: "Temple", priceRange: "$",
+    rating: 4.8, deliveryTime: "20-30", minOrder: 8,
+    image: "https://picsum.photos/seed/temple-prasadam/400/250",
+    tags: ["temple", "sattvic", "vegetarian", "prasadam", "banana-leaf"],
+    description: "Pure sattvic South Indian meals on banana leaf — temple-style cuisine from Srirangam to Guruvayur.",
+    menu: [
+      { id: 601, name: "Full Meals (Banana Leaf)", price: 10.99, desc: "Rice, sambar, rasam, kootu, poriyal, papad, pickle, buttermilk & payasam", tags: ["popular","value","signature"], icon: "fa-leaf" },
+      { id: 602, name: "Puliyodarai", price: 7.49, desc: "Tamarind rice with peanuts, sesame and temple-style tempering", tags: ["classic","popular"], icon: "fa-bowl-rice" },
+      { id: 603, name: "Thayir Sadam", price: 5.99, desc: "Cool curd rice with tempered mustard, curry leaves & pomegranate", tags: ["comfort","classic"], icon: "fa-bowl-food" },
+      { id: 604, name: "Lemon Rice", price: 6.99, desc: "Tangy lemon-flavored rice with peanuts, turmeric and mustard seeds", tags: ["light","refreshing"], icon: "fa-lemon" },
+      { id: 605, name: "Sakkarai Pongal", price: 4.99, desc: "Sweet rice and moong dal with jaggery, ghee, cashews & cardamom", tags: ["dessert","temple","sweet"], icon: "fa-fire" },
+      { id: 606, name: "Paruppu Rasam", price: 3.99, desc: "Fiery pepper-cumin-tamarind soup with toor dal", tags: ["warm","comfort"], icon: "fa-mug-hot" },
+    ]
+  },
+];
+
+const CATEGORIES = ["All", "Tamil Nadu", "Chettinad", "Kerala", "Andhra", "Karnataka", "Temple"];
+const TRACKING_STAGES = ["Order Placed", "Preparing", "Ready for Pickup", "Out for Delivery", "Delivered"];
+
+// AI Chat response engine for South Indian food
+function generateAIResponse(message, cart, currentOrder) {
+  const lower = message.toLowerCase();
+  const hour = new Date().getHours();
+
+  if (/^(hi|hello|hey|howdy|sup|yo|namaste|vanakkam)\b/.test(lower)) {
+    const timeGreet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    return `${timeGreet}! I am your FlameEats AI assistant. I can help you find the best South Indian restaurants, recommend dishes based on your mood, track your order, or suggest pairings. Craving dosas, biryani, or a full meals? What sounds good today?`;
+  }
+
+  if (lower.includes('recommend') || lower.includes('suggest') || lower.includes('what should') || lower.includes('ideas')) {
+    const timeFood = hour < 11 ? `starting with soft Idli Sambar or Pesarattu from Mysore Tiffin Room` :
+                     hour < 15 ? `a hearty Full Meals on banana leaf from Temple Town Feasts, or the Chettinad Chicken from Chettinad Spice House` :
+                     `the Thalassery Biryani from Malabar Kitchen or Andhra Chicken Biryani from Andhra Gunpowder`;
+    return `Based on the time of day, I would recommend ${timeFood}. Want me to show you the full menu, or would you prefer something else?`;
+  }
+
+  if (lower.includes('spicy') || lower.includes('hot') || lower.includes('fiery') || lower.includes('spice')) {
+    return `If you love spice, South Indian cuisine delivers! Try Chettinad Chicken from Chettinad Spice House, the Gongura Mutton from Andhra Gunpowder, or the Mysore Masala Dosa with its signature red chutney from Dosa Junction. Each one is a flavor bomb!`;
+  }
+
+  if (lower.includes('dosa') || lower.includes('dosa')) {
+    return `Dosa lovers, rejoice! Dosa Junction has the best variety — the Ghee Roast Dosa is crispy perfection, the Mysore Masala Dosa brings the heat, and the Uttapam is great if you want something thicker. Mysore Tiffin Room also has fantastic Pesarattu (green moong dosa) for a healthier twist.`;
+  }
+
+  if (lower.includes('biryani') || lower.includes('biriyani')) {
+    return `For biryani, you have two stellar options: the Andhra Chicken Biryani from Andhra Gunpowder is bold and spicy, while the Thalassery Biryani from Malabar Kitchen uses fragrant Kaima rice for a more aromatic, Kerala-style experience. Both come with raita!`;
+  }
+
+  if (lower.includes('healthy') || lower.includes('light') || lower.includes('diet') || lower.includes('sattvic') || lower.includes('pure')) {
+    return `For healthy South Indian options, try the Idli Sambar from Mysore Tiffin Room (steamed and low-calorie), the Pesarattu from Andhra Gunpowder (protein-rich moong dal), or the Ragi Mudde from Mysore Tiffin Room. Temple Town Feasts also serves pure sattvic temple-style meals on banana leaf!`;
+  }
+
+  if (lower.includes('vegetarian') || lower.includes('veg') || lower.includes('no meat') || lower.includes('plant')) {
+    return `South Indian cuisine is a vegetarian paradise! Temple Town Feasts has the iconic Full Meals on banana leaf. Dosa Junction has amazing dosas, idlis, and pongal. Mysore Tiffin Room serves Bisi Bele Bath and Kesari Bath. And Kara Kuzhambu from Chettinad Spice House is a must-try veg curry.`;
+  }
+
+  if (lower.includes('seafood') || lower.includes('fish') || lower.includes('prawn') || lower.includes('shrimp')) {
+    return `For coastal flavors, Malabar Kitchen is your go-to! The Kerala Fish Curry and Prawn Masala are outstanding. Chettinad Spice House also serves an incredible Chettinad Fish Curry with seer fish. And Andhra Gunpowder has the Royyala Iguru (dry prawn masala).`;
+  }
+
+  if (lower.includes('sweet') || lower.includes('dessert') || lower.includes('payasam') || lower.includes('mithai')) {
+    return `South Indian sweets are divine! Go for the Mysore Pak from Mysore Tiffin Room ($4.99), the Payasam from Malabar Kitchen ($4.99), the Sakkarai Pongal from Temple Town Feasts ($4.99), or the Kesari Bath from Mysore Tiffin Room ($4.49). All perfect endings to a banana leaf meal!`;
+  }
+
+  if (lower.includes('cheap') || lower.includes('budget') || lower.includes('affordable') || lower.includes('value') || lower.includes('inexpensive')) {
+    return `South Indian food is naturally budget-friendly! Idli Sambar at just $5.49, Filter Coffee at $2.99, or Thayir Sadam at $5.99 from Temple Town Feasts. The Full Meals at $10.99 is incredible value — you get rice, sambar, rasam, kootu, poriyal, papad, pickle, buttermilk AND payasam!`;
+  }
+
+  if (lower.includes('fast') || lower.includes('quick') || lower.includes('asap') || lower.includes('hurry')) {
+    return `For the fastest delivery: Dosa Junction, Mysore Tiffin Room, and Temple Town Feasts all deliver in 20-30 minutes. Their tiffin items like idli and dosa are prepared quickly. I would skip the Chettinad and Kerala options if you are really in a rush — the curries need more prep time.`;
+  }
+
+  if (lower.includes('order') && (lower.includes('status') || lower.includes('track') || lower.includes('where'))) {
+    if (currentOrder) {
+      return `Your order from ${currentOrder.restaurantName} is currently: ${TRACKING_STAGES[currentOrder.stage]}. ${currentOrder.stage < 3 ? `Estimated delivery in about ${currentOrder.eta} minutes.` : currentOrder.stage === 3 ? "Your driver is on the way!" : "Your order has been delivered. Enjoy!"}`;
+    }
+    return `You do not have any active orders right now. Would you like to browse restaurants and place one?`;
+  }
+
+  if (lower.includes('popular') || lower.includes('best') || lower.includes('top') || lower.includes('favorite') || lower.includes('must')) {
+    return `Our top-rated spots are Chettinad Spice House (4.9), Dosa Junction and Temple Town Feasts (both 4.8). The most-ordered dishes this week are the Mysore Masala Dosa, Full Meals on Banana Leaf, and Chettinad Chicken. You cannot go wrong with any of those!`;
+  }
+
+  if (lower.includes('coffee') || lower.includes('filter coffee') || lower.includes('chai') || lower.includes('tea')) {
+    return `Ah, filter coffee! Dosa Junction serves authentic South Indian filter coffee at just $2.99 — strong, frothy, and brewed in a traditional brass filter. Pair it with a Medu Vada for the ultimate tiffin experience!`;
+  }
+
+  if (lower.includes('banana leaf') || lower.includes('full meals') || lower.includes('sadya') || lower.includes('meal')) {
+    return `The Full Meals on Banana Leaf from Temple Town Feasts ($10.99) is the complete experience — rice, sambar, rasam, kootu, poriyal, papad, pickle, buttermilk, and payasam. It is the closest thing to sitting at a temple or a South Indian wedding feast!`;
+  }
+
+  if (lower.includes('thank')) {
+    return `You are welcome! If you need anything else — recommendations, order updates, or pairing suggestions — I am here. Enjoy your meal, and do not forget the filter coffee!`;
+  }
+
+  return `I would love to help! You can ask me about:\n- Dosa, idli, and tiffin recommendations\n- Which biryani to choose (Andhra vs Thalassery)\n- Vegetarian and sattvic temple-style meals\n- Your order status and tracking\n- Budget-friendly and quick delivery options\n- Seafood and coastal Kerala specials\n\nWhat are you in the mood for?`;
+}
+
+// ===================== CONTEXT =====================
+const AppContext = createContext();
+
+// ===================== TOAST COMPONENT =====================
+function Toast({ toasts, removeToast }) {
+  return (
+    <div className="fixed top-4 right-4 z-50 flex flex-col gap-2" style={{maxWidth: '380px'}}>
+      {toasts.map(t => (
+        <div key={t.id}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl ${t.leaving ? 'toast-out' : 'toast-in'}`}
+          style={{background: t.type === 'success' ? '#0d3320' : t.type === 'error' ? '#3b1111' : '#2a1a00', border: '1px solid ' + (t.type === 'success' ? '#166534' : t.type === 'error' ? '#7f1d1d' : '#854d0e')}}>
+          <i className={`fas ${t.type === 'success' ? 'fa-check-circle text-success' : t.type === 'error' ? 'fa-exclamation-circle text-danger' : 'fa-info-circle text-amber'}`}></i>
+          <span className="text-sm font-body flex-1">{t.message}</span>
+          <button onClick={() => removeToast(t.id)} className="text-muted hover:text-white transition"><i className="fas fa-times text-xs"></i></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ===================== NAVBAR =====================
+function Navbar({ cartCount, onNavigate, currentPage, onToggleChat }) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const h = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', h);
+    return () => window.removeEventListener('scroll', h);
+  }, []);
+
+  return (
+    <nav className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${scrolled ? 'bg-bg/90 backdrop-blur-xl shadow-lg shadow-black/30' : 'bg-transparent'}`}
+      style={{borderBottom: scrolled ? '1px solid #2A2A2A' : '1px solid transparent'}}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <button onClick={() => onNavigate('home')} className="flex items-center gap-2 group">
+          <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center group-hover:scale-110 transition-transform">
+            <i className="fas fa-fire text-white text-lg"></i>
+          </div>
+          <span className="font-display font-800 text-xl tracking-tight">Flame<span className="text-accent">Eats</span></span>
+        </button>
+        <div className="hidden sm:flex items-center gap-6">
+          {['home','tracking'].map(p => (
+            <button key={p} onClick={() => onNavigate(p)}
+              className={`text-sm font-medium transition-colors ${currentPage === p ? 'text-accent' : 'text-muted hover:text-white'}`}>
+              {p === 'home' ? 'Browse' : 'Track Order'}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-3">
+          <button onClick={onToggleChat}
+            className="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-accent hover:bg-accent/10 transition-all"
+            aria-label="AI Assistant">
+            <i className="fas fa-robot text-sm"></i>
+          </button>
+          <button onClick={() => onNavigate('cart')}
+            className="relative w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-accent hover:bg-accent/10 transition-all"
+            aria-label="Cart">
+            <i className="fas fa-shopping-bag text-sm"></i>
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-accent text-white text-[10px] font-bold flex items-center justify-center">
+                {cartCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+// ===================== HERO SECTION =====================
+function HeroSection({ onNavigate }) {
+  return (
+    <section className="relative pt-28 pb-16 px-4 sm:px-6 overflow-hidden leaf-pattern">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <i className="fas fa-pepper-hot text-accent/10 text-5xl absolute top-24 left-[10%] float-1"></i>
+        <i className="fas fa-bowl-rice text-amber/10 text-4xl absolute top-32 right-[15%] float-2"></i>
+        <i className="fas fa-mug-hot text-accent/8 text-3xl absolute bottom-8 left-[20%] float-3"></i>
+        <i className="fas fa-fire text-danger/10 text-3xl absolute top-40 left-[60%] float-1"></i>
+        <i className="fas fa-leaf text-success/8 text-4xl absolute bottom-12 right-[10%] float-2"></i>
+      </div>
+
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/10 border border-accent/20 mb-6">
+            <span className="w-2 h-2 rounded-full bg-accent pulse-dot"></span>
+            <span className="text-accent text-xs font-semibold tracking-wide uppercase">AI-Powered South Indian Delivery</span>
+          </div>
+          <h1 className="font-display font-900 text-4xl sm:text-5xl lg:text-6xl leading-[1.1] mb-5">
+            From Dosa to Biryani,<br/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent to-amber">Delivered Fresh</span>
+          </h1>
+          <p className="text-muted text-base sm:text-lg leading-relaxed mb-8 max-w-lg">
+            Crispy dosas, fiery Chettinad curries, flaky parottas, and temple-style meals on banana leaf — all delivered to your door. Smart AI picks the perfect dish for your mood.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button onClick={() => onNavigate('home')}
+              className="px-7 py-3 bg-accent hover:bg-accent-light text-white font-semibold rounded-xl transition-all hover:shadow-lg hover:shadow-accent/25 active:scale-95">
+              Order Now
+            </button>
+            <button onClick={() => onNavigate('tracking')}
+              className="px-7 py-3 bg-elevated hover:bg-border text-white font-semibold rounded-xl border border-border transition-all active:scale-95">
+              Track Order
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 mt-14 max-w-lg">
+          {[
+            { value: "6", label: "Restaurants" },
+            { value: "25min", label: "Avg. Delivery" },
+            { value: "4.7", label: "Avg. Rating" },
+          ].map((s,i) => (
+            <div key={i} className="text-center">
+              <div className="font-display font-800 text-2xl text-white">{s.value}</div>
+              <div className="text-muted text-xs mt-1">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ===================== AI PICKS SECTION =====================
+function AIPicksSection({ onAddToCart }) {
+  const hour = new Date().getHours();
+  const picks = useMemo(() => {
+    if (hour < 11) return RESTAURANTS.flatMap(r => r.menu.filter(m => m.tags.includes('breakfast') || m.tags.includes('comfort'))).slice(0, 4);
+    if (hour < 15) return RESTAURANTS.flatMap(r => r.menu.filter(m => m.tags.includes('popular'))).slice(0, 4);
+    return RESTAURANTS.flatMap(r => r.menu.filter(m => m.tags.includes('premium') || m.tags.includes('signature'))).slice(0, 4);
+  }, []);
+
+  const timeLabel = hour < 11 ? "Breakfast" : hour < 15 ? "Lunch" : "Dinner";
+  const timeIcon = hour < 11 ? "fa-sun" : hour < 15 ? "fa-cloud-sun" : "fa-moon";
+
+  return (
+    <section className="px-4 sm:px-6 py-12">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex items-center gap-3 mb-8">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-amber flex items-center justify-center">
+            <i className="fas fa-brain text-white"></i>
+          </div>
+          <div>
+            <h2 className="font-display font-700 text-xl text-white">AI Picks for {timeLabel}</h2>
+            <p className="text-muted text-xs">Personalized based on time of day and trending orders</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {picks.map(item => (
+            <div key={item.id} className="glow-card bg-card rounded-2xl border border-border p-4 flex flex-col">
+              <div className="w-full h-28 rounded-xl bg-elevated flex items-center justify-center mb-3 relative overflow-hidden">
+                <i className={`fas ${item.icon} text-4xl text-accent/40`}></i>
+                <div className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-accent/20 text-accent text-[10px] font-semibold">
+                  <i className={`fas ${timeIcon} mr-1`}></i>AI Pick
+                </div>
+              </div>
+              <h3 className="font-display font-600 text-sm text-white mb-1">{item.name}</h3>
+              <p className="text-muted text-xs flex-1 line-clamp-2 mb-3">{item.desc}</p>
+              <div className="flex items-center justify-between">
+                <span className="text-accent font-display font-700">${item.price.toFixed(2)}</span>
+                <button onClick={() => onAddToCart(item)}
+                  className="px-3 py-1.5 bg-accent/10 hover:bg-accent text-accent hover:text-white text-xs font-semibold rounded-lg transition-all active:scale-95">
+                  Add
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ===================== RESTAURANT CARD =====================
+function RestaurantCard({ restaurant, onClick }) {
+  return (
+    <div onClick={onClick} className="glow-card bg-card rounded-2xl border border-border overflow-hidden cursor-pointer group">
+      <div className="relative h-44 overflow-hidden">
+        <img src={restaurant.image} alt={restaurant.name}
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy"/>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+        <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
+          <span className="px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm text-white text-[10px] font-semibold">
+            {restaurant.category}
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm text-white text-[10px]">
+            {restaurant.priceRange}
+          </span>
+        </div>
+      </div>
+      <div className="p-4">
+        <h3 className="font-display font-700 text-base text-white mb-1.5">{restaurant.name}</h3>
+        <p className="text-muted text-xs line-clamp-2 mb-3">{restaurant.description}</p>
+        <div className="flex items-center gap-4 text-xs">
+          <span className="flex items-center gap-1 text-amber">
+            <i className="fas fa-star"></i> {restaurant.rating}
+          </span>
+          <span className="flex items-center gap-1 text-muted">
+            <i className="fas fa-clock"></i> {restaurant.deliveryTime} min
+          </span>
+          <span className="flex items-center gap-1 text-muted">
+            <i className="fas fa-shopping-bag"></i> Min ${restaurant.minOrder}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== HOME PAGE =====================
+function HomePage({ onNavigate, onAddToCart, searchQuery, setSearchQuery, selectedCategory, setSelectedCategory }) {
+  const filtered = useMemo(() => {
+    return RESTAURANTS.filter(r => {
+      const matchCat = selectedCategory === 'All' || r.category === selectedCategory;
+      const matchSearch = !searchQuery || r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        r.tags.some(t => t.includes(searchQuery.toLowerCase())) ||
+        r.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        r.menu.some(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      return matchCat && matchSearch;
+    });
+  }, [selectedCategory, searchQuery]);
+
+  return (
+    <div className="page-enter">
+      <HeroSection onNavigate={onNavigate} />
+      <AIPicksSection onAddToCart={onAddToCart} />
+
+      <section className="px-4 sm:px-6 pb-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <h2 className="font-display font-700 text-xl text-white">All Restaurants</h2>
+            <div className="relative">
+              <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm"></i>
+              <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search dosa, biryani, Chettinad..."
+                className="w-full sm:w-72 pl-9 pr-4 py-2.5 bg-card border border-border rounded-xl text-sm text-white placeholder:text-muted focus:outline-none focus:border-accent/50 transition"
+                aria-label="Search restaurants"/>
+            </div>
+          </div>
+
+          <div className="flex gap-2 mb-8 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" style={{scrollbarWidth:'none'}}>
+            {CATEGORIES.map(cat => (
+              <button key={cat} onClick={() => setSelectedCategory(cat)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                  selectedCategory === cat
+                    ? 'bg-accent text-white shadow-lg shadow-accent/25'
+                    : 'bg-elevated text-muted hover:text-white hover:bg-border'
+                }`}>
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {filtered.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filtered.map(r => (
+                <RestaurantCard key={r.id} restaurant={r} onClick={() => onNavigate('restaurant', r.id)} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-20">
+              <i className="fas fa-search text-4xl text-muted/40 mb-4 block"></i>
+              <p className="text-muted text-sm">No restaurants found matching your search.</p>
+              <button onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
+                className="mt-3 text-accent text-sm font-semibold hover:underline">Clear filters</button>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ===================== RESTAURANT PAGE =====================
+function RestaurantPage({ restaurantId, onAddToCart, onNavigate }) {
+  const r = RESTAURANTS.find(r => r.id === restaurantId);
+  const [addedId, setAddedId] = useState(null);
+
+  if (!r) return (
+    <div className="page-enter min-h-screen flex items-center justify-center">
+      <div className="text-center">
+        <p className="text-muted mb-4">Restaurant not found.</p>
+        <button onClick={() => onNavigate('home')} className="text-accent font-semibold hover:underline">Back to Home</button>
+      </div>
+    </div>
+  );
+
+  const handleAdd = (item) => {
+    onAddToCart(item, r);
+    setAddedId(item.id);
+    setTimeout(() => setAddedId(null), 500);
+  };
+
+  // Group menu by tags for better presentation
+  const popularItems = r.menu.filter(m => m.tags.includes('popular') || m.tags.includes('signature'));
+  const otherItems = r.menu.filter(m => !m.tags.includes('popular') && !m.tags.includes('signature'));
+
+  return (
+    <div className="page-enter pt-16">
+      <div className="relative h-56 sm:h-72 overflow-hidden">
+        <img src={r.image} alt={r.name} className="w-full h-full object-cover"/>
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/50 to-transparent"></div>
+        <button onClick={() => onNavigate('home')}
+          className="absolute top-4 left-4 w-9 h-9 rounded-xl bg-black/50 backdrop-blur-sm flex items-center justify-center text-white hover:bg-black/70 transition"
+          aria-label="Go back">
+          <i className="fas fa-arrow-left text-sm"></i>
+        </button>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 -mt-16 relative z-10">
+        <div className="mb-8">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="px-2 py-0.5 rounded-md bg-accent/20 text-accent text-[10px] font-semibold">{r.category}</span>
+            <span className="px-2 py-0.5 rounded-md bg-elevated text-muted text-[10px]">{r.priceRange}</span>
+          </div>
+          <h1 className="font-display font-800 text-3xl sm:text-4xl text-white mb-2">{r.name}</h1>
+          <p className="text-muted text-sm mb-4">{r.description}</p>
+          <div className="flex items-center gap-5 text-sm">
+            <span className="flex items-center gap-1.5 text-amber"><i className="fas fa-star"></i> {r.rating}</span>
+            <span className="flex items-center gap-1.5 text-muted"><i className="fas fa-clock"></i> {r.deliveryTime} min</span>
+            <span className="flex items-center gap-1.5 text-muted"><i className="fas fa-shopping-bag"></i> Min ${r.minOrder}</span>
+          </div>
+        </div>
+
+        <div className="pb-20">
+          {popularItems.length > 0 && (
+            <>
+              <h2 className="font-display font-700 text-lg text-white mb-4 flex items-center gap-2">
+                <i className="fas fa-fire text-accent text-sm"></i> Popular & Signature
+              </h2>
+              <div className="flex flex-col gap-3 mb-6">
+                {popularItems.map(item => (
+                  <div key={item.id}
+                    className="bg-card border border-accent/20 rounded-2xl p-4 flex items-center gap-4 group hover:border-accent/40 transition-all">
+                    <div className="w-14 h-14 rounded-xl bg-elevated flex-shrink-0 flex items-center justify-center">
+                      <i className={`fas ${item.icon} text-xl text-accent/60`}></i>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <h3 className="font-display font-600 text-sm text-white truncate">{item.name}</h3>
+                        {item.tags.map(t => (
+                          <span key={t} className="px-1.5 py-0.5 rounded bg-accent/15 text-accent text-[9px] font-bold flex-shrink-0">{t}</span>
+                        )).slice(0,2)}
+                      </div>
+                      <p className="text-muted text-xs line-clamp-1">{item.desc}</p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <span className="font-display font-700 text-accent text-sm">${item.price.toFixed(2)}</span>
+                      <button onClick={() => handleAdd(item)}
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all active:scale-90 ${
+                          addedId === item.id ? 'bg-success text-white' : 'bg-accent/10 text-accent hover:bg-accent hover:text-white'
+                        }`}>
+                        <i className={`fas ${addedId === item.id ? 'fa-check' : 'fa-plus'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {otherItems.length > 0 && (
+            <>
+              <h2 className="font-display font-700 text-lg text-white mb-4 flex items-center gap-2">
+                <i className="fas fa-utensils text-muted text-sm"></i> Full Menu
+              </h2>
+              <div className="flex flex-col gap-3">
+                {otherItems.map(item => (
+                  <div key={item.id}
+                    className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4 group hover:border-accent/30 transition-all">
+                    <div className="w-14 h-14 rounded-xl bg-elevated flex-shrink-0 flex items-center justify-center">
+                      <i className={`fas ${item.icon} text-xl text-accent/50`}></i>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <h3 className="font-display font-600 text-sm text-white truncate">{item.name}</h3>
+                        {item.tags.includes('popular') && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber/20 text-amber text-[9px] font-bold flex-shrink-0">Popular</span>
+                        )}
+                      </div>
+                      <p className="text-muted text-xs line-clamp-1">{item.desc}</p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <span className="font-display font-700 text-accent text-sm">${item.price.toFixed(2)}</span>
+                      <button onClick={() => handleAdd(item)}
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all active:scale-90 ${
+                          addedId === item.id ? 'bg-success text-white' : 'bg-accent/10 text-accent hover:bg-accent hover:text-white'
+                        }`}>
+                        <i className={`fas ${addedId === item.id ? 'fa-check' : 'fa-plus'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== CART PAGE =====================
+function CartPage({ cart, onUpdateQuantity, onRemove, onPlaceOrder, onNavigate }) {
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const deliveryFee = subtotal > 0 ? (subtotal >= 25 ? 0 : 3.99) : 0;
+  const tax = subtotal * 0.08;
+  const total = subtotal + deliveryFee + tax;
+
+  if (cart.length === 0) {
+    return (
+      <div className="page-enter min-h-screen pt-24 flex items-center justify-center px-4">
+        <div className="text-center">
+          <div className="w-20 h-20 rounded-full bg-elevated flex items-center justify-center mx-auto mb-5">
+            <i className="fas fa-shopping-bag text-3xl text-muted/40"></i>
+          </div>
+          <h2 className="font-display font-700 text-xl text-white mb-2">Your cart is empty</h2>
+          <p className="text-muted text-sm mb-6">Time to order some dosas, biryanis, and filter coffee!</p>
+          <button onClick={() => onNavigate('home')}
+            className="px-6 py-2.5 bg-accent hover:bg-accent-light text-white font-semibold rounded-xl transition-all">
+            Browse Restaurants
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-enter min-h-screen pt-24 pb-20 px-4 sm:px-6">
+      <div className="max-w-2xl mx-auto">
+        <div className="flex items-center gap-3 mb-8">
+          <button onClick={() => onNavigate('home')} className="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-white transition" aria-label="Go back">
+            <i className="fas fa-arrow-left text-sm"></i>
+          </button>
+          <h1 className="font-display font-800 text-2xl text-white">Your Cart</h1>
+          <span className="text-muted text-sm">({cart.reduce((s,i) => s + i.quantity, 0)} items)</span>
+        </div>
+
+        <div className="flex flex-col gap-3 mb-8">
+          {cart.map(item => (
+            <div key={item.cartId} className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-elevated flex-shrink-0 flex items-center justify-center">
+                <i className={`fas ${item.icon} text-lg text-accent/50`}></i>
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-display font-600 text-sm text-white truncate">{item.name}</h3>
+                <p className="text-muted text-xs">{item.restaurantName}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => onUpdateQuantity(item.cartId, item.quantity - 1)}
+                  className="w-7 h-7 rounded-lg bg-elevated flex items-center justify-center text-muted hover:text-white transition" aria-label="Decrease quantity">
+                  <i className="fas fa-minus text-[10px]"></i>
+                </button>
+                <span className="w-6 text-center text-sm font-semibold text-white">{item.quantity}</span>
+                <button onClick={() => onUpdateQuantity(item.cartId, item.quantity + 1)}
+                  className="w-7 h-7 rounded-lg bg-elevated flex items-center justify-center text-muted hover:text-white transition" aria-label="Increase quantity">
+                  <i className="fas fa-plus text-[10px]"></i>
+                </button>
+              </div>
+              <div className="text-right flex-shrink-0 w-16">
+                <span className="font-display font-700 text-sm text-accent">${(item.price * item.quantity).toFixed(2)}</span>
+              </div>
+              <button onClick={() => onRemove(item.cartId)} className="text-muted hover:text-danger transition" aria-label="Remove item">
+                <i className="fas fa-trash-alt text-xs"></i>
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="bg-card border border-border rounded-2xl p-5 mb-6">
+          <h3 className="font-display font-700 text-sm text-white mb-4">Order Summary</h3>
+          <div className="flex flex-col gap-2 text-sm">
+            <div className="flex justify-between"><span className="text-muted">Subtotal</span><span className="text-white">${subtotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Delivery Fee</span><span className={deliveryFee === 0 ? 'text-success' : 'text-white'}>{deliveryFee === 0 ? 'Free' : '$' + deliveryFee.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span className="text-muted">Tax</span><span className="text-white">${tax.toFixed(2)}</span></div>
+            <div className="h-px bg-border my-2"></div>
+            <div className="flex justify-between font-display font-700"><span className="text-white">Total</span><span className="text-accent text-lg">${total.toFixed(2)}</span></div>
+          </div>
+          {subtotal < 25 && subtotal > 0 && (
+            <p className="text-xs text-amber mt-3"><i className="fas fa-info-circle mr-1"></i>Add ${(25 - subtotal).toFixed(2)} more for free delivery</p>
+          )}
+        </div>
+
+        <button onClick={() => onPlaceOrder(total)}
+          className="w-full py-3.5 bg-accent hover:bg-accent-light text-white font-display font-700 text-base rounded-xl transition-all hover:shadow-lg hover:shadow-accent/25 active:scale-[0.98]">
+          Place Order — ${total.toFixed(2)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ===================== TRACKING PAGE =====================
+function TrackingPage({ currentOrder, onNavigate }) {
+  if (!currentOrder) {
+    return (
+      <div className="page-enter min-h-screen pt-24 flex items-center justify-center px-4">
+        <div className="text-center">
+          <div className="w-20 h-20 rounded-full bg-elevated flex items-center justify-center mx-auto mb-5">
+            <i className="fas fa-route text-3xl text-muted/40"></i>
+          </div>
+          <h2 className="font-display font-700 text-xl text-white mb-2">No Active Orders</h2>
+          <p className="text-muted text-sm mb-6">Place an order and track it here in real time.</p>
+          <button onClick={() => onNavigate('home')}
+            className="px-6 py-2.5 bg-accent hover:bg-accent-light text-white font-semibold rounded-xl transition-all">
+            Browse Restaurants
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const stage = currentOrder.stage;
+  const progress = (stage / (TRACKING_STAGES.length - 1)) * 100;
+
+  return (
+    <div className="page-enter min-h-screen pt-24 pb-20 px-4 sm:px-6">
+      <div className="max-w-2xl mx-auto">
+        <div className="flex items-center gap-3 mb-8">
+          <button onClick={() => onNavigate('home')} className="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-white transition" aria-label="Go back">
+            <i className="fas fa-arrow-left text-sm"></i>
+          </button>
+          <div className="flex-1">
+            <h1 className="font-display font-800 text-2xl text-white">Order Tracking</h1>
+            <p className="text-muted text-xs mt-0.5">Order #{currentOrder.id} — {currentOrder.restaurantName}</p>
+          </div>
+          <div className={`px-3 py-1 rounded-lg text-xs font-bold ${
+            stage >= 4 ? 'bg-success/20 text-success' : 'bg-accent/20 text-accent'
+          }`}>
+            {stage >= 4 ? 'Delivered' : 'Live'}
+          </div>
+        </div>
+
+        <div className="relative bg-card border border-border rounded-2xl overflow-hidden mb-8 h-48 sm:h-56">
+          <div className="absolute inset-0" style={{background: 'radial-gradient(ellipse at 30% 50%, #1a2a1a 0%, #161616 70%)'}}>
+            <svg className="w-full h-full opacity-10" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                  <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FF6B35" strokeWidth="0.5"/>
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#grid)" />
+            </svg>
+            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 200" preserveAspectRatio="none">
+              <path d="M 40 160 C 100 140, 150 80, 200 100 S 300 60, 360 40" fill="none" stroke="#FF6B35" strokeWidth="2" strokeDasharray="6 4" opacity="0.5"/>
+              <path d="M 40 160 C 100 140, 150 80, 200 100 S 300 60, 360 40" fill="none" stroke="#FF6B35" strokeWidth="2"
+                strokeDasharray="400" strokeDashoffset="400" style={{animation: 'drawPath 3s ease forwards', animationDelay: '0.5s'}}>
+                <style>{`@keyframes drawPath { to { stroke-dashoffset: ${400 - (progress/100)*400}; } }`}</style>
+              </path>
+              <circle cx="40" cy="160" r="6" fill="#FFB347" stroke="#0C0C0C" strokeWidth="2"/>
+              <text x="40" y="178" textAnchor="middle" fill="#FFB347" fontSize="8" fontFamily="DM Sans">Kitchen</text>
+              <circle cx="360" cy="40" r="6" fill="#34D399" stroke="#0C0C0C" strokeWidth="2"/>
+              <text x="360" y="58" textAnchor="middle" fill="#34D399" fontSize="8" fontFamily="DM Sans">You</text>
+              {stage >= 3 && (
+                <circle r="5" fill="#FF6B35" style={{offsetPath: 'path("M 40 160 C 100 140, 150 80, 200 100 S 300 60, 360 40")', offsetDistance: `${Math.min((stage-2)/2*100, 100)}%`}}>
+                  <animate attributeName="r" values="4;6;4" dur="1.5s" repeatCount="indefinite"/>
+                </circle>
+              )}
+            </svg>
+          </div>
+          {stage >= 3 && (
+            <div className="absolute bottom-3 left-3 flex items-center gap-2 px-3 py-1.5 bg-black/60 backdrop-blur-sm rounded-lg">
+              <span className="w-2 h-2 rounded-full bg-accent pulse-dot"></span>
+              <span className="text-white text-xs font-semibold">Driver en route — ~{currentOrder.eta} min</span>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-card border border-border rounded-2xl p-5 mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <span className="font-display font-600 text-sm text-white">Delivery Progress</span>
+            <span className="text-accent text-sm font-semibold">{Math.round(progress)}%</span>
+          </div>
+          <div className="h-2 bg-elevated rounded-full overflow-hidden mb-6">
+            <div className="h-full bg-gradient-to-r from-accent to-amber rounded-full transition-all duration-1000 ease-out"
+              style={{width: `${progress}%`}}></div>
+          </div>
+
+          <div className="flex flex-col gap-0">
+            {TRACKING_STAGES.map((s, i) => {
+              const completed = i <= stage;
+              const active = i === stage;
+              return (
+                <div key={i} className="flex items-start gap-3">
+                  <div className="flex flex-col items-center">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-500 ${
+                      completed ? 'bg-accent text-white' : 'bg-elevated text-muted'
+                    } ${active ? 'pulse-dot' : ''}`}>
+                      {completed ? <i className="fas fa-check text-xs"></i> :
+                        <i className={`fas ${i===0?'fa-receipt':i===1?'fa-utensils':i===2?'fa-box':i===3?'fa-motorcycle':'fa-house'} text-xs`}></i>
+                      }
+                    </div>
+                    {i < TRACKING_STAGES.length - 1 && (
+                      <div className={`w-0.5 h-8 transition-colors duration-500 ${i < stage ? 'bg-accent' : 'bg-border'}`}></div>
+                    )}
+                  </div>
+                  <div className="pt-1 pb-4">
+                    <p className={`text-sm font-semibold transition-colors ${completed ? 'text-white' : 'text-muted'}`}>{s}</p>
+                    {active && (
+                      <p className="text-xs text-accent mt-0.5">
+                        {i === 0 ? 'Order received by the kitchen' :
+                         i === 1 ? 'Chef is preparing your South Indian feast' :
+                         i === 2 ? 'Packed and waiting for pickup' :
+                         i === 3 ? 'Your driver is on the way!' :
+                         'Your order has arrived. Enjoy your meal!'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-card border border-border rounded-2xl p-5">
+          <h3 className="font-display font-700 text-sm text-white mb-3">Order Details</h3>
+          <div className="flex flex-col gap-2 mb-4">
+            {currentOrder.items.map((item, i) => (
+              <div key={i} className="flex justify-between text-sm">
+                <span className="text-muted">{item.quantity}x {item.name}</span>
+                <span className="text-white">${(item.price * item.quantity).toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="h-px bg-border my-3"></div>
+          <div className="flex justify-between font-display font-700">
+            <span className="text-white">Total</span>
+            <span className="text-accent">${currentOrder.total.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===================== AI CHAT PANEL =====================
+function AIChatPanel({ isOpen, onClose, cart, currentOrder }) {
+  const [messages, setMessages] = useState([
+    { id: 1, from: 'ai', text: "Vanakkam! I am your FlameEats AI assistant. I can recommend dosas, biryanis, temple meals, or anything South Indian. I can also track your order or find the spiciest Chettinad dish. What are you craving?" }
+  ]);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const chatRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (chatRef.current) {
+      chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    }
+  }, [messages, isTyping]);
+
+  useEffect(() => {
+    if (isOpen && inputRef.current) {
+      setTimeout(() => inputRef.current.focus(), 300);
+    }
+  }, [isOpen]);
+
+  const sendMessage = () => {
+    const text = input.trim();
+    if (!text) return;
+
+    const userMsg = { id: Date.now(), from: 'user', text };
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setIsTyping(true);
+
+    setTimeout(() => {
+      const response = generateAIResponse(text, cart, currentOrder);
+      setMessages(prev => [...prev, { id: Date.now() + 1, from: 'ai', text: response }]);
+      setIsTyping(false);
+    }, 800 + Math.random() * 800);
+  };
+
+  const quickActions = [
+    { label: "Recommend a dish", icon: "fa-wand-magic-sparkles" },
+    { label: "Best dosa nearby", icon: "fa-plate-wheat" },
+    { label: "Spicy Chettinad", icon: "fa-fire" },
+    { label: "Track my order", icon: "fa-location-dot" },
+  ];
+
+  return (
+    <>
+      {isOpen && <div className="fixed inset-0 bg-black/50 z-40 sm:bg-black/30" onClick={onClose}></div>}
+
+      <div className={`fixed bottom-0 right-0 z-50 w-full sm:w-96 h-[85vh] sm:h-[600px] bg-card border border-border sm:rounded-t-2xl sm:rounded-bl-2xl flex flex-col transition-transform duration-300 ${
+        isOpen ? 'translate-y-0' : 'translate-y-full'
+      }`} style={{bottom: isOpen ? '0' : '-100%'}}>
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-amber flex items-center justify-center">
+              <i className="fas fa-robot text-white text-sm"></i>
+            </div>
+            <div>
+              <p className="font-display font-700 text-sm text-white">FlameEats AI</p>
+              <p className="text-success text-[10px] flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-success inline-block"></span> Online
+              </p>
+            </div>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg bg-elevated flex items-center justify-center text-muted hover:text-white transition" aria-label="Close chat">
+            <i className="fas fa-times text-sm"></i>
+          </button>
+        </div>
+
+        <div ref={chatRef} className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3" style={{scrollbarWidth: 'thin'}}>
+          {messages.map(msg => (
+            <div key={msg.id} className={`flex ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-line ${
+                msg.from === 'user'
+                  ? 'bg-accent text-white rounded-br-md'
+                  : 'bg-elevated text-white/90 rounded-bl-md'
+              }`}>
+                {msg.text}
+              </div>
+            </div>
+          ))}
+          {isTyping && (
+            <div className="flex justify-start">
+              <div className="bg-elevated px-4 py-3 rounded-2xl rounded-bl-md flex items-center gap-1.5">
+                <span className="typing-dot w-2 h-2 rounded-full bg-muted inline-block"></span>
+                <span className="typing-dot w-2 h-2 rounded-full bg-muted inline-block"></span>
+                <span className="typing-dot w-2 h-2 rounded-full bg-muted inline-block"></span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {messages.length <= 2 && (
+          <div className="px-4 pb-2 flex gap-2 overflow-x-auto" style={{scrollbarWidth:'none'}}>
+            {quickActions.map((qa, i) => (
+              <button key={i} onClick={() => { setInput(qa.label); }}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-elevated border border-border rounded-xl text-xs text-muted hover:text-white hover:border-accent/30 transition whitespace-nowrap flex-shrink-0">
+                <i className={`fas ${qa.icon} text-accent`}></i> {qa.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="px-4 py-3 border-t border-border">
+          <div className="flex items-center gap-2">
+            <input ref={inputRef} type="text" value={input} onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && sendMessage()}
+              placeholder="Ask about dosas, biryanis, curries..."
+              className="flex-1 px-4 py-2.5 bg-elevated border border-border rounded-xl text-sm text-white placeholder:text-muted focus:outline-none focus:border-accent/50 transition"
+              aria-label="Chat message"/>
+            <button onClick={sendMessage} disabled={!input.trim()}
+              className="w-10 h-10 rounded-xl bg-accent hover:bg-accent-light disabled:bg-elevated disabled:text-muted text-white flex items-center justify-center transition-all active:scale-90"
+              aria-label="Send message">
+              <i className="fas fa-paper-plane text-sm"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ===================== FOOTER =====================
+function Footer() {
+  return (
+    <footer className="border-t border-border py-10 px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
+            <i className="fas fa-fire text-white text-xs"></i>
+          </div>
+          <span className="font-display font-700 text-sm">FlameEats</span>
+        </div>
+        <p className="text-muted text-xs">AI-Powered South Indian Food Delivery — React + FastAPI + MongoDB</p>
+        <div className="flex items-center gap-4 text-muted text-sm">
+          <a href="#" className="hover:text-accent transition"><i className="fab fa-github"></i></a>
+          <a href="#" className="hover:text-accent transition"><i className="fab fa-twitter"></i></a>
+          <a href="#" className="hover:text-accent transition"><i className="fab fa-linkedin"></i></a>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ===================== MAIN APP =====================
+function App() {
+  const [page, setPage] = useState('home');
+  const [pageData, setPageData] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [currentOrder, setCurrentOrder] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [toasts, setToasts] = useState([]);
+
+  const cartCount = cart.reduce((s, i) => s + i.quantity, 0);
+
+  const addToast = useCallback((message, type = 'success') => {
+    const id = Date.now() + Math.random();
+    setToasts(prev => [...prev, { id, message, type, leaving: false }]);
+    setTimeout(() => {
+      setToasts(prev => prev.map(t => t.id === id ? {...t, leaving: true} : t));
+      setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 300);
+    }, 3000);
+  }, []);
+
+  const removeToast = useCallback((id) => {
+    setToasts(prev => prev.map(t => t.id === id ? {...t, leaving: true} : t));
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 300);
+  }, []);
+
+  const navigate = useCallback((p, data) => {
+    setPage(p);
+    setPageData(data || null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const addToCart = useCallback((item, restaurant) => {
+    setCart(prev => {
+      const existing = prev.find(c => c.id === item.id && c.restaurantId === restaurant.id);
+      if (existing) {
+        return prev.map(c => c.id === item.id && c.restaurantId === restaurant.id ? {...c, quantity: c.quantity + 1} : c);
+      }
+      return [...prev, {
+        ...item,
+        cartId: Date.now() + Math.random(),
+        restaurantId: restaurant.id,
+        restaurantName: restaurant.name,
+        quantity: 1
+      }];
+    });
+    addToast(`${item.name} added to cart`, 'success');
+  }, [addToast]);
+
+  const updateQuantity = useCallback((cartId, qty) => {
+    if (qty < 1) return;
+    setCart(prev => prev.map(c => c.cartId === cartId ? {...c, quantity: qty} : c));
+  }, []);
+
+  const removeFromCart = useCallback((cartId) => {
+    setCart(prev => prev.filter(c => c.cartId !== cartId));
+  }, []);
+
+  const placeOrder = useCallback((total) => {
+    const orderId = `FE-${Math.floor(1000 + Math.random() * 9000)}`;
+    const restaurantName = cart[0]?.restaurantName || 'Restaurant';
+    const order = {
+      id: orderId,
+      restaurantName,
+      items: [...cart],
+      total,
+      stage: 0,
+      eta: Math.floor(20 + Math.random() * 15),
+      createdAt: Date.now()
+    };
+
+    setCurrentOrder(order);
+    setCart([]);
+    addToast(`Order ${orderId} placed successfully!`, 'success');
+    navigate('tracking');
+
+    const advanceStage = (currentStage) => {
+      if (currentStage < 4) {
+        const nextStage = currentStage + 1;
+        const delay = nextStage === 1 ? 5000 : nextStage === 2 ? 8000 : nextStage === 3 ? 6000 : 10000;
+        setTimeout(() => {
+          setCurrentOrder(prev => {
+            if (!prev || prev.id !== orderId) return prev;
+            const newEta = Math.max(0, prev.eta - (nextStage === 4 ? 0 : Math.floor(3 + Math.random() * 5)));
+            return {...prev, stage: nextStage, eta: newEta};
+          });
+          if (nextStage < 4) {
+            advanceStage(nextStage);
+          } else {
+            addToast('Your order has been delivered! Enjoy your meal!', 'success');
+          }
+        }, delay);
+      }
+    };
+    advanceStage(0);
+  }, [cart, addToast, navigate]);
+
+  const addToCartFromPick = useCallback((item) => {
+    const restaurant = RESTAURANTS.find(r => r.menu.some(m => m.id === item.id));
+    if (restaurant) addToCart(item, restaurant);
+  }, [addToCart]);
+
+  const renderPage = () => {
+    switch(page) {
+      case 'home':
+        return <HomePage onNavigate={navigate} onAddToCart={addToCartFromPick}
+          searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+          selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />;
+      case 'restaurant':
+        return <RestaurantPage restaurantId={pageData} onAddToCart={addToCart} onNavigate={navigate} />;
+      case 'cart':
+        return <CartPage cart={cart} onUpdateQuantity={updateQuantity} onRemove={removeFromCart}
+          onPlaceOrder={placeOrder} onNavigate={navigate} />;
+      case 'tracking':
+        return <TrackingPage currentOrder={currentOrder} onNavigate={navigate} />;
+      default:
+        return <HomePage onNavigate={navigate} onAddToCart={addToCartFromPick}
+          searchQuery={searchQuery} setSearchQuery={setSearchQuery}
+          selectedCategory={selectedCategory} setSelectedCategory={setSelectedCategory} />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col relative z-10">
+      <Navbar cartCount={cartCount} onNavigate={navigate} currentPage={page} onToggleChat={() => setChatOpen(!chatOpen)} />
+      <main className="flex-1">
+        {renderPage()}
+      </main>
+      {page === 'home' && <Footer />}
+      <Toast toasts={toasts} removeToast={removeToast} />
+
+      {!chatOpen && (
+        <button onClick={() => setChatOpen(true)}
+          className="fixed bottom-6 right-6 z-30 w-14 h-14 rounded-2xl bg-gradient-to-br from-accent to-amber text-white shadow-lg shadow-accent/30 flex items-center justify-center hover:scale-110 transition-transform active:scale-95 sm:hidden"
+          aria-label="Open AI Assistant">
+          <i className="fas fa-robot text-xl"></i>
+        </button>
+      )}
+
+      <AIChatPanel isOpen={chatOpen} onClose={() => setChatOpen(false)} cart={cart} currentOrder={currentOrder} />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
